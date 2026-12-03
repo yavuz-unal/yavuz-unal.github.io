@@ -70,11 +70,11 @@ table.cmp th{font-size:13px;color:var(--mut);font-weight:600}
 <body>
 <section class="band"><div class="wrap">
 <h1>RISC-V zaman diyagramı ve yürütme süresi çözücü</h1>
-<p class="lead">Programı yazın, saat frekanslarını girin. Simülatör veri bağımlılıklarını kendisi bulur; tek vuruşlu, çok vuruşlu ve beş aşamalı boru hatlı işlemci için zaman diyagramını, toplam çevrimi, BBÇ'yi ve yürütme süresini çıkarır.</p>
+<p class="lead">Programı yazın, saat frekanslarını girin. Simülatör tek vuruşlu, çok vuruşlu ve beş aşamalı boru hatlı işlemci için zaman diyagramını, toplam çevrimi, BBÇ'yi ve yürütme süresini çıkarır.</p>
 <div class="top">
 <div>
 <div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,260px)"><label for="ex"><b>Program</b> <small>her satıra bir buyruk; # ile açıklama, etiket: kullanılabilir</small></label>
-<select id="ex"><option value="">Örnek program yükle…</option><option value="0">Örnek 1: bağımlılık yok</option><option value="1">Örnek 2: veri bağımlılığı</option><option value="2">Örnek 3: döngü ve dallanma</option></select></div>
+<select id="ex"><option value="">Örnek program yükle…</option><option value="0">Örnek 1: bağımlılık yok</option><option value="1">Örnek 2: altı buyruk</option><option value="2">Örnek 3: on buyruk</option></select></div>
 <textarea id="prog" spellcheck="false" aria-label="RISC-V programı"></textarea>
 <div class="err" id="err"></div>
 </div>
@@ -98,7 +98,7 @@ table.cmp th{font-size:13px;color:var(--mut);font-weight:600}
 </div></section>
 
 <section class="band"><div class="wrap">
-<p class="note">Varsayımlar: boru hattı IF, ID, EX, MEM, WB aşamalarından oluşur; yazmaç dosyasına yazma çevrimin ilk yarısında, okuma ikinci yarısında yapılır. Veri yönlendirme (forwarding) yoktur: bağımlı buyruk, üretici buyruğun WB aşamasıyla aynı çevrimde ID'ye girebilir (uzaklık 1 ise 2, uzaklık 2 ise 1 çevrim bekleme). Program yazıldığı sırayla bir kez yürütülür; dallanma ve atlama cezaları hesaba katılmaz. x0'a yazma bağımlılık oluşturmaz.</p>
+<p class="note">Varsayımlar: boru hattı IF, ID, EX, MEM ve WB aşamalarından oluşur ve her çevrimde bir buyruk başlar. Sorulardaki gibi buyruklar arasında veri bağımlılığı olmadığı kabul edilir; bu yüzden boru hattı hiç durmaz. Program yazıldığı sırayla bir kez yürütülür. Tek vuruşlu işlemcide her buyruk 1 çevrim, çok vuruşlu işlemcide buyruk sınıfına göre tablodaki çevrim sayısı kadar sürer.</p>
 </div></section>
 
 <script>
@@ -113,20 +113,25 @@ sub  x8, x11, x12
 ld   x9, 16(x10)
 sd   x13, 24(x10)
 ld   x14, 32(x10)
-addi x15, x0, 9`,`ld   x5, 0(x10)
-add  x6, x5, x7      # x5 hemen kullanılıyor
-sd   x6, 8(x10)
-ld   x8, 16(x10)
-addi x9, x8, 1       # x8 hemen kullanılıyor
-sub  x11, x9, x12`,`loop: ld   x5, 0(x10)
-add  x6, x6, x5
-addi x10, x10, 8
-addi x11, x11, -1
-bne  x11, x0, loop`];
+addi x15, x0, 9`,`lw   x5, 0(x10)
+addi x6, x0, 1
+sw   x7, 4(x10)
+add  x8, x11, x12
+lw   x9, 8(x10)
+sub  x13, x14, x15`,`ld   x5, 0(x10)
+ld   x6, 8(x10)
+add  x7, x11, x12
+sd   x13, 16(x10)
+addi x8, x0, 5
+sub  x9, x14, x15
+beq  x16, x17, L1
+and  x18, x19, x20
+or   x21, x22, x23
+L1: lui  x24, 0x12345`];
 const CL={L:'Yükleme (ld, lw…)',S:'Saklama (sd, sw…)',R:'R-tipi (add…)',I:'I-tipi ALU (addi…)',B:'Dallanma (beq…)',J:'Atlama (jal, jalr)',U:'U-tipi (lui, auipc)'};
 const SEQ={L:['IF','ID','EX','MEM','WB'],S:['IF','ID','EX','MEM'],R:['IF','ID','EX','WB'],I:['IF','ID','EX','WB'],B:['IF','ID','EX'],J:['IF','ID','EX','WB'],U:['IF','ID','EX','WB']};
 const DEF={prog:EX[0],g1:0.8,g2:4,g3:4,fw:1,bp:1,jp:1,cpi:{L:5,S:4,R:4,I:4,B:3,J:4,U:4},tab:'p'};
-let S;try{S=JSON.parse(localStorage.getItem('rvSolve2'))}catch(e){}
+let S;try{S=JSON.parse(localStorage.getItem('rvSolve3'))}catch(e){}
 if(!S||!S.cpi)S=JSON.parse(JSON.stringify(DEF));
 $('cyc').innerHTML=Object.keys(CL).map(k=>`<div><label for="c_${k}">${CL[k]}</label><input type="number" id="c_${k}" min="1" max="9" step="1"></div>`).join('');
 // --- ayrıştırıcı ---
@@ -164,7 +169,7 @@ function pipeline(P){const f=[],e=[],why=[];let data=0,ctrl=0;
 P.forEach((b,i)=>{if(i===0){f[0]=1;e[0]=3;why[0]=[];return}
 const pen=P[i-1].c==='B'?S.bp:P[i-1].c==='J'?S.jp:0;ctrl+=pen;f[i]=f[i-1]+1+pen;
 const base=Math.max(f[i]+2,e[i-1]+1);let need=base,w=[];
-b.rs.forEach(r=>{for(let j=i-1;j>=0;j--)if(P[j].rd===r){const d=S.fw==1?(P[j].c==='L'?2:1):3,req=e[j]+d;
+[].forEach(r=>{for(let j=i-1;j>=0;j--)if(P[j].rd===r){const d=S.fw==1?(P[j].c==='L'?2:1):3,req=e[j]+d;
 if(req>base)w.push({r,j,req,kind:S.fw==1?'yükleme-kullanım':'veri bağımlılığı',dist:i-j});if(req>need)need=req;break}});
 e[i]=need;data+=need-base;why[i]=w.filter(x=>x.req===need).slice(0,1).map(x=>(x.st=need-base,x));
 if(pen)why[i].push({ctrl:pen,src:P[i-1].txt})});
@@ -174,7 +179,7 @@ const head=n=>`<tr><th class="ins">Buyruk \\ Çevrim</th>${Array.from({length:n}
 function pipeTable(P,r){return`<div class="scroll"><table class="tg"><thead>${head(r.tot)}</thead><tbody>${P.map((b,i)=>{const c=Array(r.tot+1).fill('');
 c[r.f[i]]='IF';for(let k=r.f[i]+1;k<=r.e[i]-2;k++)c[k]='bk';c[r.e[i]-1]='ID';c[r.e[i]]='EX';c[r.e[i]+1]='MEM';c[r.e[i]+2]='WB';
 return`<tr><td class="ins">${esc(b.txt)}</td>${c.slice(1).map(s=>s?`<td class="${s}">${s==='bk'?'—':s}</td>`:'<td></td>').join('')}</tr>`}).join('')}</tbody></table></div>
-<div class="legend"><span><i class="IF"></i>IF getir</span><span><i class="ID"></i>ID çöz</span><span><i class="EX"></i>EX yürüt</span><span><i class="MEM"></i>MEM bellek</span><span><i class="WB"></i>WB geri yaz</span><span><i class="bk"></i>bekleme (durdurma)</span></div>`}
+<div class="legend"><span><i class="IF"></i>IF getir</span><span><i class="ID"></i>ID çöz</span><span><i class="EX"></i>EX yürüt</span><span><i class="MEM"></i>MEM bellek</span><span><i class="WB"></i>WB geri yaz</span></div>`}
 function singleTable(P){return`<div class="scroll"><table class="tg"><thead>${head(P.length)}</thead><tbody>${P.map((b,i)=>`<tr><td class="ins">${esc(b.txt)}</td>${P.map((_,k)=>k===i?`<td class="one" title="${SEQ[b.c].join(' ')}">${esc(b.mn)}</td>`:'<td></td>').join('')}</tr>`).join('')}</tbody></table></div>
 <p class="note">Her buyruk tek bir uzun çevrimde getirilir, çözülür, yürütülür ve sonucunu yazar; bir buyruk bitmeden sonraki başlamaz.</p>`}
 function multiTable(P){let t=0;const st=P.map(b=>{const c=S.cpi[b.c];const o={s:t,c};t+=c;return o});
@@ -187,7 +192,7 @@ const TABS=[['p','Boru hatlı','--c3'],['s','Tek vuruşlu','--c1'],['m','Çok vu
 function fill(){$('prog').value=S.prog;['g1','g2','g3'].forEach(k=>$(k).value=S[k]);for(const k in CL)$('c_'+k).value=S.cpi[k]}
 function read(){S.prog=$('prog').value;['g1','g2','g3'].forEach(k=>{const v=parseFloat($(k).value);S[k]=v>0?v:DEF[k]});S.fw=0;
 S.bp=0;S.jp=0;for(const k in CL){const v=parseInt($('c_'+k).value);S.cpi[k]=v>=1?v:DEF.cpi[k]}}
-function render(){read();try{localStorage.setItem('rvSolve2',JSON.stringify(S))}catch(e){}
+function render(){read();try{localStorage.setItem('rvSolve3',JSON.stringify(S))}catch(e){}
 ['g1','g2','g3'].forEach((k,i)=>$('T'+(i+1)).textContent='T = '+f3(1/S[k])+' ns');
 const{out:P,er}=parse(S.prog);$('err').textContent=er.join(' · ');
 if(!P.length){$('cards').innerHTML='';$('tabs').innerHTML='';$('out').innerHTML='<p>Hesap için en az bir geçerli buyruk yazın.</p>';return}
@@ -202,9 +207,8 @@ let h='';
 if(S.tab==='p'){const st=pr.data+pr.ctrl,list=[];P.forEach((b,i)=>pr.why[i].forEach(w=>list.push(w.ctrl?`<li><span class="mono">${esc(b.txt)}</span>: önceki <span class="mono">${esc(w.src)}</span> nedeniyle ${w.ctrl} çevrim kontrol cezası</li>`:`<li><span class="mono">${esc(b.txt)}</span>, ${w.dist} buyruk önceki <span class="mono">${esc(P[w.j].txt)}</span> buyruğunun yazdığı <span class="mono">x${w.r}</span> yazmacını okuyor → ${w.kind}, ${w.st} çevrim bekleme</li>`)));
 const r1000=1000+4+st*1000/N;
 h=`<h3>a) Zaman diyagramı</h3>${pipeTable(P,pr)}
-<h3>Tehlike çözümlemesi</h3>${list.length?`<ul class="hz">${list.join('')}</ul>`:`<p>Hiçbir buyruk, boru hattında henüz hazır olmayan bir sonucu okumuyor${S.fw==1?' (yükleme-kullanım tehlikesi yok)':''}. Bu yüzden bekleme çevrimi <b>0</b>.</p>`}
 <h3>b) Toplam çevrim ve BBÇ</h3>
-<div class="f">Çevrim = (aşama sayısı − 1) + buyruk sayısı + bekleme = (5 − 1) + ${N} + ${st} = <b class="v">${pr.tot} çevrim</b></div>
+<div class="f">Çevrim = (aşama sayısı − 1) + buyruk sayısı = (5 − 1) + ${N} = <b class="v">${pr.tot} çevrim</b></div>
 <div class="f">BBÇ = toplam çevrim / buyruk sayısı = ${pr.tot} / ${N} = <b class="v">${f3(R.p.cpi)}</b></div>
 <h3>c) Yürütme süresi</h3>
 <div class="f">T = 1 / ${f3(S.g3)} GHz = ${f3(T3)} ns → Süre = ${pr.tot} × ${f3(T3)} ns = <b class="v">${ns(R.p.t)}</b></div>
