@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RISC-V Yürütme Zamanı Simülatörü</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kesin, öğretici; bir sınav çözüm föyü gibi.
+   IDEA: bilimsel levha — yazılan RISC-V programının zaman diyagramı, a–d şıklarıyla çözülmüş.
+   PICTURE: çevrim numaralı zaman diyagramı tablosu (IF ID EX MEM WB hücreleri, bekleme taralı).
+   COLOUR and TYPE: beyaz zemin, mürekkep #10131a; karmin, mor, prusya mavisi üç işlemciyi ayırır; Literata + JetBrains Mono.
+   LAYOUT: üstte program ve ayarlar, altta işlemci sekmeleri ve şıklar. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mut:light-dark(#5a6070,#9aa1b0);--line:light-dark(#d9dce3,#2a2f3a);--soft:light-dark(#f4f5f8,#171b23);--c1:light-dark(#c1121f,#ff5a63);--c2:light-dark(#6b4fa0,#b39af0);--c3:light-dark(#0b4f8a,#5aa9f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;font-weight:600;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;font-weight:600;margin:0 0 12px}
+h3{font-size:17px;margin:22px 0 8px;font-weight:600}
+.lead{color:var(--mut);max-width:72ch;margin:0 0 20px}
+.mono,textarea,.tg td,.tg th{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px}
+textarea{width:100%;min-height:270px;font-size:15px;line-height:1.6;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);resize:vertical}
+.err{color:var(--c1);font-size:14px;min-height:1.4em;margin-top:4px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;margin:6px 0}
+.row label{font-size:15px}
+small{color:var(--mut);font-size:13px}
+input,select{font:inherit;font-size:16px;width:100%;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input{text-align:right}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+fieldset{border:0;border-top:1px solid var(--line);padding:10px 0 0;margin:0 0 14px}
+legend{font-weight:600;font-size:16px;padding:0 0 4px}
+.cyc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px}
+.cyc label{font-size:13px;color:var(--mut);display:block}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.card{border-top:3px solid var(--k);padding:10px 0 2px}
+.card .n{font-size:clamp(26px,3.2vw,38px);font-weight:600;line-height:1.1;color:var(--k);white-space:nowrap}
+.card .s{color:var(--mut);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--k,var(--c3));font-weight:600}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tg{border-collapse:collapse;font-size:12px}
+.tg th,.tg td{border:1px solid var(--line);width:38px;min-width:38px;height:30px;text-align:center;padding:0}
+.tg th{color:var(--mut);font-weight:400;background:var(--soft)}
+.tg .ins{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;padding:0 10px;width:auto;min-width:170px;white-space:nowrap;font-size:13px}
+.tg th.ins{background:var(--soft)}
+.IF{background:#f3c77a;color:#3a2800}.ID{background:#9fd8b5;color:#0d3a1f}.EX{background:#9cc3ea;color:#0b2a4a}.MEM{background:#cfb1e6;color:#33124a}.WB{background:#f0a7a4;color:#4a0d0b}
+.bk{background:repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--mut) 45%,transparent) 3px 5px);color:var(--mut)}
+.one{background:color-mix(in srgb,var(--c1) 22%,transparent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:8px 0 0}
+.legend i{display:inline-block;width:16px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+.ans p{margin:6px 0;max-width:78ch}
+.ans b.v{color:var(--k)}
+.f{background:var(--soft);border-left:4px solid var(--k);padding:10px 14px;border-radius:6px;font-size:15px;margin:8px 0;overflow-wrap:anywhere}
+ul.hz{margin:6px 0;padding-left:20px;font-size:15px}
+table.cmp{border-collapse:collapse;width:100%;font-size:15px}
+table.cmp th,table.cmp td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left}
+table.cmp th{font-size:13px;color:var(--mut);font-weight:600}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}.cyc{grid-template-columns:repeat(2,minmax(0,1fr))}.tg .ins{min-width:120px;font-size:12px}table.cmp{font-size:13px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>RISC-V zaman diyagramı ve yürütme süresi çözücü</h1>
+<p class="lead">Programı yazın, saat frekanslarını girin. Simülatör veri bağımlılıklarını kendisi bulur; tek vuruşlu, çok vuruşlu ve beş aşamalı boru hatlı işlemci için zaman diyagramını, toplam çevrimi, BBÇ'yi ve yürütme süresini çıkarır.</p>
+<div class="top">
+<div>
+<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,260px)"><label for="ex"><b>Program</b> <small>her satıra bir buyruk; # ile açıklama, etiket: kullanılabilir</small></label>
+<select id="ex"><option value="">Örnek program yükle…</option><option value="0">Örnek 1: bağımlılık yok</option><option value="1">Örnek 2: veri bağımlılığı</option><option value="2">Örnek 3: döngü ve dallanma</option></select></div>
+<textarea id="prog" spellcheck="false" aria-label="RISC-V programı"></textarea>
+<div class="err" id="err"></div>
+</div>
+<div>
+<fieldset><legend>Saat frekansları (GHz)</legend>
+<div class="row"><label for="g1">Tek vuruşlu <small id="T1"></small></label><input type="number" id="g1" min="0.001" step="0.1"></div>
+<div class="row"><label for="g2">Çok vuruşlu <small id="T2"></small></label><input type="number" id="g2" min="0.001" step="0.1"></div>
+<div class="row"><label for="g3">Boru hatlı <small id="T3"></small></label><input type="number" id="g3" min="0.001" step="0.1"></div>
+</fieldset>
+<fieldset><legend>Çok vuruşlu: buyruk sınıfı başına çevrim</legend>
+<div class="cyc" id="cyc"></div>
+</fieldset>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--soft)"><div class="wrap">
+<div class="cards" id="cards"></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="out" class="ans"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<p class="note">Varsayımlar: boru hattı IF, ID, EX, MEM, WB aşamalarından oluşur; yazmaç dosyasına yazma çevrimin ilk yarısında, okuma ikinci yarısında yapılır. Veri yönlendirme (forwarding) yoktur: bağımlı buyruk, üretici buyruğun WB aşamasıyla aynı çevrimde ID'ye girebilir (uzaklık 1 ise 2, uzaklık 2 ise 1 çevrim bekleme). Program yazıldığı sırayla bir kez yürütülür; dallanma ve atlama cezaları hesaba katılmaz. x0'a yazma bağımlılık oluşturmaz.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f3=x=>(+(+x).toFixed(4)).toLocaleString('tr-TR',{maximumFractionDigits:4,useGrouping:false});
+const EX=[`ld   x5, 0(x10)
+addi x6, x0, 3
+ld   x7, 8(x10)
+sub  x8, x11, x12
+ld   x9, 16(x10)
+sd   x13, 24(x10)
+ld   x14, 32(x10)
+addi x15, x0, 9`,`ld   x5, 0(x10)
+add  x6, x5, x7      # x5 hemen kullanılıyor
+sd   x6, 8(x10)
+ld   x8, 16(x10)
+addi x9, x8, 1       # x8 hemen kullanılıyor
+sub  x11, x9, x12`,`loop: ld   x5, 0(x10)
+add  x6, x6, x5
+addi x10, x10, 8
+addi x11, x11, -1
+bne  x11, x0, loop`];
+const CL={L:'Yükleme (ld, lw…)',S:'Saklama (sd, sw…)',R:'R-tipi (add…)',I:'I-tipi ALU (addi…)',B:'Dallanma (beq…)',J:'Atlama (jal, jalr)',U:'U-tipi (lui, auipc)'};
+const SEQ={L:['IF','ID','EX','MEM','WB'],S:['IF','ID','EX','MEM'],R:['IF','ID','EX','WB'],I:['IF','ID','EX','WB'],B:['IF','ID','EX'],J:['IF','ID','EX','WB'],U:['IF','ID','EX','WB']};
+const DEF={prog:EX[0],g1:0.8,g2:4,g3:4,fw:1,bp:1,jp:1,cpi:{L:5,S:4,R:4,I:4,B:3,J:4,U:4},tab:'p'};
+let S;try{S=JSON.parse(localStorage.getItem('rvSolve2'))}catch(e){}
+if(!S||!S.cpi)S=JSON.parse(JSON.stringify(DEF));
+$('cyc').innerHTML=Object.keys(CL).map(k=>`<div><label for="c_${k}">${CL[k]}</label><input type="number" id="c_${k}" min="1" max="9" step="1"></div>`).join('');
+// --- ayrıştırıcı ---
+const ABI={zero:0,ra:1,sp:2,gp:3,tp:4,t0:5,t1:6,t2:7,s0:8,fp:8,s1:9};
+for(let i=0;i<8;i++)ABI['a'+i]=10+i;for(let i=2;i<12;i++)ABI['s'+i]=16+i;for(let i=3;i<7;i++)ABI['t'+i]=25+i;
+const reg=s=>{s=(s||'').trim().toLowerCase();const m=s.match(/^x(\d{1,2})$/);if(m&&+m[1]<32)return+m[1];if(s in ABI)return ABI[s];throw`geçersiz yazmaç "${s}"`};
+const mem=s=>{const m=(s||'').replace(/\s/g,'').match(/^[-+\w]*\((\w+)\)$/);if(!m)throw`bellek işleneni "${s}" bekleniyordu, örn. 8(x10)`;return reg(m[1])};
+const G={L:'lb lh lw ld lbu lhu lwu',S:'sb sh sw sd',B:'beq bne blt bge bltu bgeu bgt ble bgtu bleu',BZ:'beqz bnez blez bgez bltz bgtz',
+R:'add sub sll slt sltu xor srl sra or and addw subw sllw srlw sraw mul mulh mulhsu mulhu div divu rem remu mulw divw divuw remw remuw',
+I:'addi slti sltiu xori ori andi slli srli srai addiw slliw srliw sraiw',I2:'mv not neg negw sext.w seqz snez sltz sgtz',U:'lui auipc'};
+const IN={};for(const k in G)for(const w of G[k].split(' '))IN[w]=k;
+function parse(t){const out=[],er=[];t.split('\n').forEach((ln,n)=>{let s=ln.replace(/(#|\/\/|;).*$/,'').replace(/^\s*[\w.]+:\s*/,'').trim();if(!s)return;
+const sp=s.search(/\s/),mn=(sp<0?s:s.slice(0,sp)).toLowerCase(),a=sp<0?[]:s.slice(sp).split(',').map(x=>x.trim());
+try{let o={txt:s.replace(/\s+/,' '),mn,rd:null,rs:[]};const g=IN[mn];
+if(g==='L'){o.c='L';o.rd=reg(a[0]);o.rs=[mem(a[1])]}
+else if(g==='S'){o.c='S';o.rs=[reg(a[0]),mem(a[1])]}
+else if(g==='B'){o.c='B';o.rs=[reg(a[0]),reg(a[1])]}
+else if(g==='BZ'){o.c='B';o.rs=[reg(a[0])]}
+else if(g==='R'){o.c='R';o.rd=reg(a[0]);o.rs=[reg(a[1]),reg(a[2])]}
+else if(g==='I'){o.c='I';o.rd=reg(a[0]);o.rs=[reg(a[1])]}
+else if(g==='I2'){o.c='I';o.rd=reg(a[0]);o.rs=[reg(a[1])]}
+else if(g==='U'){o.c='U';o.rd=reg(a[0])}
+else if(mn==='li'){o.c='I';o.rd=reg(a[0])}
+else if(mn==='nop'){o.c='I'}
+else if(mn==='jal'){o.c='J';o.rd=a.length>1?reg(a[0]):1}
+else if(mn==='j'){o.c='J'}
+else if(mn==='call'){o.c='J';o.rd=1}
+else if(mn==='jalr'){o.c='J';if(a.length===1){o.rd=1;o.rs=[a[0].includes('(')?mem(a[0]):reg(a[0])]}else{o.rd=reg(a[0]);o.rs=[a[1].includes('(')?mem(a[1]):reg(a[1])]}}
+else if(mn==='jr'){o.c='J';o.rs=[reg(a[0])]}
+else if(mn==='ret'){o.c='J';o.rs=[1]}
+else throw`bilinmeyen buyruk "${mn}"`;
+if(o.rd===0)o.rd=null;o.rs=o.rs.filter(r=>r!==0);out.push(o)}catch(e){er.push(`Satır ${n+1}: ${e}`)}});return{out,er}}
+// --- boru hattı zamanlaması ---
+function pipeline(P){const f=[],e=[],why=[];let data=0,ctrl=0;
+P.forEach((b,i)=>{if(i===0){f[0]=1;e[0]=3;why[0]=[];return}
+const pen=P[i-1].c==='B'?S.bp:P[i-1].c==='J'?S.jp:0;ctrl+=pen;f[i]=f[i-1]+1+pen;
+const base=Math.max(f[i]+2,e[i-1]+1);let need=base,w=[];
+b.rs.forEach(r=>{for(let j=i-1;j>=0;j--)if(P[j].rd===r){const d=S.fw==1?(P[j].c==='L'?2:1):3,req=e[j]+d;
+if(req>base)w.push({r,j,req,kind:S.fw==1?'yükleme-kullanım':'veri bağımlılığı',dist:i-j});if(req>need)need=req;break}});
+e[i]=need;data+=need-base;why[i]=w.filter(x=>x.req===need).slice(0,1).map(x=>(x.st=need-base,x));
+if(pen)why[i].push({ctrl:pen,src:P[i-1].txt})});
+const tot=P.length?e[P.length-1]+2:0;return{f,e,why,data,ctrl,tot}}
+// --- çizimler ---
+const head=n=>`<tr><th class="ins">Buyruk \\ Çevrim</th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}</tr>`;
+function pipeTable(P,r){return`<div class="scroll"><table class="tg"><thead>${head(r.tot)}</thead><tbody>${P.map((b,i)=>{const c=Array(r.tot+1).fill('');
+c[r.f[i]]='IF';for(let k=r.f[i]+1;k<=r.e[i]-2;k++)c[k]='bk';c[r.e[i]-1]='ID';c[r.e[i]]='EX';c[r.e[i]+1]='MEM';c[r.e[i]+2]='WB';
+return`<tr><td class="ins">${esc(b.txt)}</td>${c.slice(1).map(s=>s?`<td class="${s}">${s==='bk'?'—':s}</td>`:'<td></td>').join('')}</tr>`}).join('')}</tbody></table></div>
+<div class="legend"><span><i class="IF"></i>IF getir</span><span><i class="ID"></i>ID çöz</span><span><i class="EX"></i>EX yürüt</span><span><i class="MEM"></i>MEM bellek</span><span><i class="WB"></i>WB geri yaz</span><span><i class="bk"></i>bekleme (durdurma)</span></div>`}
+function singleTable(P){return`<div class="scroll"><table class="tg"><thead>${head(P.length)}</thead><tbody>${P.map((b,i)=>`<tr><td class="ins">${esc(b.txt)}</td>${P.map((_,k)=>k===i?`<td class="one" title="${SEQ[b.c].join(' ')}">${esc(b.mn)}</td>`:'<td></td>').join('')}</tr>`).join('')}</tbody></table></div>
+<p class="note">Her buyruk tek bir uzun çevrimde getirilir, çözülür, yürütülür ve sonucunu yazar; bir buyruk bitmeden sonraki başlamaz.</p>`}
+function multiTable(P){let t=0;const st=P.map(b=>{const c=S.cpi[b.c];const o={s:t,c};t+=c;return o});
+return{tot:t,html:`<div class="scroll"><table class="tg"><thead>${head(t)}</thead><tbody>${P.map((b,i)=>{const sq=SEQ[b.c],c=st[i].c;
+return`<tr><td class="ins">${esc(b.txt)}</td>${Array.from({length:t},(_,k)=>{const q=k-st[i].s;if(q<0||q>=c)return'<td></td>';const n=c===sq.length?sq[q]:(q<sq.length?sq[q]:'Ç'+(q+1));return`<td class="${['IF','ID','EX','MEM','WB'].includes(n)?n:'ID'}">${n}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+<p class="note">Her çevrimde bir aşama yürütülür; buyruk yalnızca kullandığı aşamalar kadar çevrim sürer ve bir sonraki buyruk ancak o bittikten sonra başlar.</p>`}}
+const ns=x=>x>=1e6?f3(x/1e6)+' ms':x>=1e3?f3(x/1e3)+' µs':f3(x)+' ns';
+// --- ana çizim ---
+const TABS=[['p','Boru hatlı','--c3'],['s','Tek vuruşlu','--c1'],['m','Çok vuruşlu','--c2'],['k','Karşılaştırma','--ink']];
+function fill(){$('prog').value=S.prog;['g1','g2','g3'].forEach(k=>$(k).value=S[k]);for(const k in CL)$('c_'+k).value=S.cpi[k]}
+function read(){S.prog=$('prog').value;['g1','g2','g3'].forEach(k=>{const v=parseFloat($(k).value);S[k]=v>0?v:DEF[k]});S.fw=0;
+S.bp=0;S.jp=0;for(const k in CL){const v=parseInt($('c_'+k).value);S.cpi[k]=v>=1?v:DEF.cpi[k]}}
+function render(){read();try{localStorage.setItem('rvSolve2',JSON.stringify(S))}catch(e){}
+['g1','g2','g3'].forEach((k,i)=>$('T'+(i+1)).textContent='T = '+f3(1/S[k])+' ns');
+const{out:P,er}=parse(S.prog);$('err').textContent=er.join(' · ');
+if(!P.length){$('cards').innerHTML='';$('tabs').innerHTML='';$('out').innerHTML='<p>Hesap için en az bir geçerli buyruk yazın.</p>';return}
+const N=P.length,T1=1/S.g1,T2=1/S.g2,T3=1/S.g3,pr=pipeline(P),mt=multiTable(P);
+const R={s:{cyc:N,cpi:1,t:N*T1,T:T1},m:{cyc:mt.tot,cpi:mt.tot/N,t:mt.tot*T2,T:T2},p:{cyc:pr.tot,cpi:pr.tot/N,t:pr.tot*T3,T:T3}};
+const best=Math.min(R.s.t,R.m.t,R.p.t);
+$('cards').innerHTML=[['s','Tek vuruşlu','--c1'],['m','Çok vuruşlu','--c2'],['p','Boru hatlı','--c3']].map(([k,n,c])=>`<div class="card" style="--k:var(${c})"><div class="s">${n}</div><div class="n">${ns(R[k].t)}</div><div class="s">${R[k].cyc} çevrim · BBÇ ${f3(R[k].cpi)}${R[k].t===best?' · <b>en hızlı</b>':''}</div></div>`).join('');
+$('tabs').innerHTML=TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" style="--k:var(${c})" aria-selected="${S.tab===k}">${n}</button>`).join('');
+const tb=TABS.find(x=>x[0]===S.tab)||TABS[0];$('out').style.setProperty('--k',`var(${tb[2]})`);
+const cnt={};P.forEach(b=>cnt[b.c]=(cnt[b.c]||0)+1);const mix=Object.keys(cnt).map(k=>`${cnt[k]} × ${S.cpi[k]} (${CL[k].split(' (')[0].toLowerCase()})`).join(' + ');
+let h='';
+if(S.tab==='p'){const st=pr.data+pr.ctrl,list=[];P.forEach((b,i)=>pr.why[i].forEach(w=>list.push(w.ctrl?`<li><span class="mono">${esc(b.txt)}</span>: önceki <span class="mono">${esc(w.src)}</span> nedeniyle ${w.ctrl} çevrim kontrol cezası</li>`:`<li><span class="mono">${esc(b.txt)}</span>, ${w.dist} buyruk önceki <span class="mono">${esc(P[w.j].txt)}</span> buyruğunun yazdığı <span class="mono">x${w.r}</span> yazmacını okuyor → ${w.kind}, ${w.st} çevrim bekleme</li>`)));
+const r1000=1000+4+st*1000/N;
+h=`<h3>a) Zaman diyagramı</h3>${pipeTable(P,pr)}
+<h3>Tehlike çözümlemesi</h3>${list.length?`<ul class="hz">${list.join('')}</ul>`:`<p>Hiçbir buyruk, boru hattında henüz hazır olmayan bir sonucu okumuyor${S.fw==1?' (yükleme-kullanım tehlikesi yok)':''}. Bu yüzden bekleme çevrimi <b>0</b>.</p>`}
+<h3>b) Toplam çevrim ve BBÇ</h3>
+<div class="f">Çevrim = (aşama sayısı − 1) + buyruk sayısı + bekleme = (5 − 1) + ${N} + ${st} = <b class="v">${pr.tot} çevrim</b></div>
+<div class="f">BBÇ = toplam çevrim / buyruk sayısı = ${pr.tot} / ${N} = <b class="v">${f3(R.p.cpi)}</b></div>
+<h3>c) Yürütme süresi</h3>
+<div class="f">T = 1 / ${f3(S.g3)} GHz = ${f3(T3)} ns → Süre = ${pr.tot} × ${f3(T3)} ns = <b class="v">${ns(R.p.t)}</b></div>
+<h3>d) BBÇ neden 1 değil? Buyruk sayısı artınca ne olur?</h3>
+<p>Boru hattının dolması için ilk buyruğun beş aşamanın hepsinden geçmesi gerekir: ilk buyruk ancak 5. çevrimde tamamlanır, sonrakiler her çevrimde birer tane biter. Baştaki bu <b>4 çevrimlik doldurma süresi</b> (k − 1) yalnızca ${N} buyruğa bölündüğü için BBÇ'yi büyütür${st?`; buna ek olarak ${pr.data?`${pr.data} veri tehlikesi beklemesi`:''}${pr.data&&pr.ctrl?' ve ':''}${pr.ctrl?`${pr.ctrl} kontrol cezası çevrimi`:''} vardır`:''}.</p>
+<p>Program 1000 buyruktan oluşsaydı${st?' (aynı bağımlılık oranıyla)':''}: çevrim ≈ 4 + 1000${st?` + ${f3(st*1000/N)}`:''} = ${f3(r1000)}, BBÇ ≈ ${f3(r1000)} / 1000 = <b class="v">${f3(r1000/1000)}</b>. Doldurma süresi sabit 4 çevrim olduğundan buyruk sayısı arttıkça etkisi kaybolur; BBÇ <b>${st?f3(1+st/N)+' değerine (1 + buyruk başına ortalama bekleme)':'1 değerine'}</b> yaklaşır.</p>`}
+else if(S.tab==='s'){h=`<h3>a) Zaman diyagramı</h3>${singleTable(P)}
+<h3>b) Toplam çevrim ve BBÇ</h3><div class="f">Her buyruk 1 çevrim → Çevrim = ${N} × 1 = <b class="v">${N} çevrim</b>, BBÇ = ${N} / ${N} = <b class="v">1</b></div>
+<h3>c) Yürütme süresi</h3><div class="f">T = 1 / ${f3(S.g1)} GHz = ${f3(T1)} ns → Süre = ${N} × ${f3(T1)} ns = <b class="v">${ns(R.s.t)}</b></div>
+<h3>d) Yorum</h3><p>Tek vuruşlu işlemcide BBÇ her zaman 1'dir, ancak saat periyodu en yavaş buyruğun (ld: IF+ID+EX+MEM+WB) toplam gecikmesine göre seçilmek zorundadır. Bu yüzden gerçekte frekansı çok vuruşlu ve boru hatlı tasarıma göre düşüktür; daha kısa buyruklar (addi, sd, beq) çevrimin bir kısmını boşa harcar.</p>`}
+else if(S.tab==='m'){h=`<h3>a) Zaman diyagramı</h3>${mt.html}
+<h3>b) Toplam çevrim ve BBÇ</h3><div class="f">Çevrim = ${mix} = <b class="v">${mt.tot} çevrim</b></div><div class="f">BBÇ = ${mt.tot} / ${N} = <b class="v">${f3(R.m.cpi)}</b></div>
+<h3>c) Yürütme süresi</h3><div class="f">T = 1 / ${f3(S.g2)} GHz = ${f3(T2)} ns → Süre = ${mt.tot} × ${f3(T2)} ns = <b class="v">${ns(R.m.t)}</b></div>
+<h3>d) Yorum</h3><p>Çok vuruşlu işlemcide her buyruk yalnızca gereken aşamaları kullanır (ld 5, sd 4, R/I-tipi 4, dallanma 3 çevrim), bu yüzden BBÇ buyruk karışımına bağlıdır ve 3 ile 5 arasında kalır. Buyruklar örtüşmediği için program uzasa da BBÇ düşmez; karışım aynı kaldıkça ${f3(R.m.cpi)} civarında sabit kalır.</p>`}
+else{h=`<h3>Üç işlemcinin karşılaştırması</h3><div class="scroll" style="border:0"><table class="cmp"><thead><tr><th>İşlemci</th><th>Frekans</th><th>T</th><th>Çevrim</th><th>BBÇ</th><th>Süre</th><th>Hızlanma (tek vuruşa göre)</th></tr></thead><tbody>
+${[['s','Tek vuruşlu',S.g1],['m','Çok vuruşlu',S.g2],['p','Boru hatlı',S.g3]].map(([k,n,g])=>`<tr><td>${n}</td><td>${f3(g)} GHz</td><td>${f3(R[k].T)} ns</td><td>${R[k].cyc}</td><td>${f3(R[k].cpi)}</td><td><b>${ns(R[k].t)}</b></td><td>${f3(R.s.t/R[k].t)}×</td></tr>`).join('')}</tbody></table></div>
+<div class="f" style="--k:var(--c3)">CPU zamanı = buyruk sayısı × BBÇ × saat periyodu</div>
+<p>Aynı frekans verildiğinde tek vuruşlu işlemci en az çevrimi kullanır; ancak gerçekte tek vuruşlu tasarımın periyodu, bir aşamanın değil tüm yolun gecikmesi kadar olduğundan frekansı birkaç kat düşüktür. Soru farklı frekanslar veriyorsa yukarıdaki alanlardan girin.</p>`}
+$('out').innerHTML=h}
+document.addEventListener('input',e=>{if(e.target.id!=='ex')render()});
+$('ex').addEventListener('change',e=>{if(e.target.value!==''){$('prog').value=EX[+e.target.value];e.target.value='';render()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.tab=b.dataset.t;render()}});
+$('tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=TABS.findIndex(x=>x[0]===S.tab),n=(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length;S.tab=TABS[n][0];render();$('tabs').querySelector(`[data-t="${S.tab}"]`).focus()});
+fill();render();
+}
+</script>
+</body>
+</html>
