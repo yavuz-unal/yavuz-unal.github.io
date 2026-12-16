@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bilgisayar Ağları Testi – Bilgisayar Mühendisliğine Giriş</title>
+<style>
+  :root{
+    --yellow:#f7e51f; --blue:#05b0d3; --ink:#1b1b1b; --muted:#5d6670;
+    --ok:#1f9d55; --ok-bg:#e6f6ec; --bad:#d64545; --bad-bg:#fdecec;
+    --card:#ffffff; --bg:#f4f6f8; --line:#dfe3e8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{background:linear-gradient(90deg,var(--yellow) 0 30%,var(--blue) 30% 100%);padding:28px 16px}
+  .hero{max-width:860px;margin:auto;background:#fff;padding:20px 24px;border-left:10px solid var(--ink)}
+  .hero h1{margin:0;font-size:1.7rem}
+  .hero p{margin:6px 0 0;color:var(--muted)}
+  main{max-width:860px;margin:24px auto 80px;padding:0 16px}
+  .info{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .info label{font-weight:600}
+  .info input{padding:8px 10px;border:1px solid var(--line);border-radius:6px;font-size:1rem;min-width:220px}
+  .info .meta{margin-left:auto;color:var(--muted);font-size:.95rem}
+  .progress{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 12px}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+  .bar > span{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+  .progress small{color:var(--muted)}
+  .q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+  .q h3{margin:0 0 4px;font-size:1.02rem}
+  .q .topic{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .opts{margin-top:10px;display:grid;gap:8px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s}
+  .opt:hover{background:#f7fbfc;border-color:var(--blue)}
+  .opt input{margin-top:4px}
+  .opt .letter{font-weight:700;min-width:18px}
+  .q.answered{border-left:5px solid var(--blue)}
+  .locked .opt{cursor:default}
+  .locked .opt:hover{background:inherit;border-color:var(--line)}
+  .opt.correct{background:var(--ok-bg);border-color:var(--ok)}
+  .opt.wrong{background:var(--bad-bg);border-color:var(--bad)}
+  .q.res-ok{border-left:5px solid var(--ok)}
+  .q.res-bad{border-left:5px solid var(--bad)}
+  .q.res-empty{border-left:5px solid #b0b7bf}
+  .explain{display:none;margin-top:10px;font-size:.93rem;padding:8px 12px;background:#f1f4f7;border-radius:6px}
+  .locked .explain{display:block}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+  button{font-size:1rem;padding:11px 20px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+  .primary{background:var(--ink);color:#fff}
+  .primary:hover{background:#333}
+  .secondary{background:#fff;border:1px solid var(--ink);color:var(--ink)}
+  .result{display:none;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:20px 24px;margin-bottom:20px}
+  .result h2{margin:0 0 6px}
+  .score{font-size:2.4rem;font-weight:800}
+  .stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+  .stats div{padding:8px 14px;border-radius:8px;font-weight:600}
+  .s-ok{background:var(--ok-bg);color:var(--ok)}
+  .s-bad{background:var(--bad-bg);color:var(--bad)}
+  .s-empty{background:#eef0f2;color:#555}
+  .s-net{background:#e6f6fb;color:#047a93}
+  @media print{.progress,.actions,header{display:none}.q{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hero">
+    <h1>Bilgisayar Ağları Testi</h1>
+    <p>Bilgisayar Mühendisliğine Giriş · 30 soru · Her sorunun tek doğru cevabı vardır</p>
+  </div>
+</header>
+
+<main>
+  <div class="info">
+    <label for="name">Ad Soyad:</label>
+    <input id="name" type="text" placeholder="Adınızı yazın">
+    <label for="no">No:</label>
+    <input id="no" type="text" placeholder="Öğrenci no" style="min-width:120px">
+    <span class="meta">Puan: her doğru 100/30 puan</span>
+  </div>
+
+  <div class="result" id="result"></div>
+
+  <div class="progress">
+    <div class="bar"><span id="barFill"></span></div>
+    <small id="progressText">0 / 30 soru cevaplandı</small>
+  </div>
+
+  <form id="quiz"></form>
+
+  <div class="actions">
+    <button class="primary" id="submitBtn" type="button">Testi Bitir ve Puanı Hesapla</button>
+    <button class="secondary" id="resetBtn" type="button">Yeniden Başla</button>
+    <button class="secondary" id="printBtn" type="button" style="display:none">Sonucu Yazdır</button>
+  </div>
+</main>
+
+<script>
+// Her soruda "a" doğru cevabın dizideki sırasıdır (0'dan başlar). Seçenekler ekranda karıştırılır.
+const QUESTIONS = [
+ {t:"Ağ Kavramı", q:"Aşağıdakilerden hangisi ağ kurulumuna gerek duyulma nedenlerinden biri DEĞİLDİR?",
+  o:["Kaynakları paylaşmak","Bilgiyi paylaşmak","Yazılımda standartlaşma","Bilgisayarın işlemci hızını artırmak"], a:3,
+  e:"Ağ kurmanın nedenleri kaynak paylaşımı, bilgi paylaşımı ve yazılımda standartlaşmadır. İşlemci hızı ağla artmaz."},
+ {t:"Ağ Kavramı", q:"“Birden çok bilgisayarın, çeşitli iletişim ortamları vasıtasıyla kaynakları paylaşmak üzere birbirleriyle iletişim kurduğu ortam” hangi kavramın tanımıdır?",
+  o:["Ağ","Protokol","Topoloji","Sunucu"], a:0, e:"Bu, ağın (network) tanımıdır."},
+ {t:"İletişim Ortamları", q:"Aşağıdakilerden hangisi kablosuz iletişim ortamlarından biri DEĞİLDİR?",
+  o:["Mikrodalga","Hücresel teknoloji","Kızılötesi","Koaksiyel kablo"], a:3, e:"Koaksiyel kablo, kablolu iletişim ortamıdır."},
+ {t:"Çift-Bükümlü Kablo", q:"Çift-bükümlü kablodaki tellerin birbirine dolanmasının temel amacı nedir?",
+  o:["Elektromanyetik parazitleri ve hatlar arası karışmayı (crosstalk) azaltmak","Kabloyu daha kalın yapmak","Işıkla veri taşımak","Kablonun maliyetini artırmak"], a:0,
+  e:"Bükümlü yapı, EMI ve crosstalk etkisini azaltır."},
+ {t:"Çift-Bükümlü Kablo", q:"Yoğun parazitli ortamlarda, her tel çiftinin ya da tüm kablonun etrafında metal folyo/örgü koruma bulunan kablo türü hangisidir?",
+  o:["UTP","STP","Koaksiyel","Multi-mode fiber"], a:1, e:"STP (Shielded Twisted-Pair) korumalıdır, UTP ise korumasızdır."},
+ {t:"Çift-Bükümlü Kablo", q:"Çift-bükümlü kablonun yaklaşık maksimum iletim mesafesi ne kadardır?",
+  o:["~100 metre","~500 metre","~5 km","Onlarca km"], a:0, e:"Çift-bükümlü kablo için mesafe kısadır (~100 m)."},
+ {t:"Koaksiyel Kablo", q:"Koaksiyel kablonun tipik kullanım alanı aşağıdakilerden hangisidir?",
+  o:["Kablo TV yayınları ve uydu anten bağlantıları","TV uzaktan kumandası","Kıtalararası denizaltı kabloları","Mobil 5G ağları"], a:0,
+  e:"Koaksiyel kablo; kablo TV, uydu anten ve geniş bant kablo internet altyapılarında kullanılır."},
+ {t:"Fiber Optik", q:"Fiber optik kablo veriyi hangi prensiple iletir?",
+  o:["Elektrik sinyali ve indüksiyonla","Işık darbeleri ve tam iç yansıma ile","Radyo dalgaları ile","Kızılötesi ışınla havadan"], a:1,
+  e:"Fiber, veriyi cam/plastik çekirdek içinde tam iç yansıma prensibiyle ışık darbeleri halinde iletir."},
+ {t:"Fiber Optik", q:"Lazer ışığı kullanan ve uzun mesafeli omurga hatlarında tercih edilen fiber türü hangisidir?",
+  o:["Multi-Mode (Çok Modlu)","Single-Mode (Tek Modlu)","STP","Cat6"], a:1,
+  e:"Single-Mode lazer kullanır, uzun mesafede tercih edilir. Multi-Mode ise LED kullanır."},
+ {t:"Fiber Optik", q:"Kablolu ortamların karşılaştırmasında elektromanyetik parazitten HİÇ etkilenmeyen kablo hangisidir?",
+  o:["UTP","STP","Koaksiyel","Fiber optik"], a:3, e:"Fiber optik ışık kullandığı için parazitlere tam bağışıklıdır."},
+ {t:"Mikrodalga", q:"Mikrodalga iletişiminde verici ve alıcı antenlerin birbirini doğrudan görmesi gerekliliğine ne ad verilir?",
+  o:["Frequency Reuse","Line-of-Sight (LoS)","Broadcast","Backhaul"], a:1, e:"Doğrudan görüş hattı: Line-of-Sight (LoS)."},
+ {t:"Hücresel Teknoloji", q:"Hücresel teknolojide komşu olmayan hücrelerde aynı frekansların tekrar kullanılmasına ne denir?",
+  o:["Frequency Reuse (Frekans tekrar kullanımı)","Crosstalk","Tam iç yansıma","Uplink"], a:0,
+  e:"Frequency Reuse sayesinde çok yüksek kullanıcı kapasitesine ulaşılır."},
+ {t:"Hücresel Teknoloji", q:"Hücresel ağlarda coğrafi alan genellikle hangi şekildeki bölgelere bölünür?",
+  o:["Kare","Üçgen","Altıgen","Daire"], a:2, e:"Alan, hücre (cell) adı verilen altıgen bölgelere bölünür."},
+ {t:"Kızılötesi", q:"Kızılötesi (IR) teknolojisiyle ilgili aşağıdakilerden hangisi DOĞRUDUR?",
+  o:["Duvarlardan rahatça geçer","Kıtalararası iletişimde kullanılır","Sinyaller duvar ve katı nesnelerden geçemez, menzil çok kısadır","Görüş hattı gerektirmez"], a:2,
+  e:"IR duvarları aşamaz (<5 m menzil). Bu, komşu odalarla paraziti engeller."},
+ {t:"Ethernet Kartı (NIC)", q:"Ethernet kartının (NIC) temel görevlerinden biri aşağıdakilerden hangisidir?",
+  o:["Bilgisayardan gelen paralel veriyi seri sinyallere dönüştürmek","IP adreslerine göre ağlar arası yönlendirme yapmak","Kablolu ağı Wi-Fi'a dönüştürmek","Alan adlarını IP'ye çevirmek"], a:0,
+  e:"NIC, paralel dijital veriyi ortamda taşınabilecek seri sinyale dönüştürür."},
+ {t:"MAC Adresi", q:"MAC adresi kaç bit uzunluğundadır?",
+  o:["32 bit","48 bit","64 bit","128 bit"], a:1, e:"MAC adresi 48 bit (6 bayt)tır ve 12 onaltılık karakterle yazılır."},
+ {t:"MAC Adresi", q:"MAC adresinin ilk 24 bitlik (OUI) bölümü neyi ifade eder?",
+  o:["Cihazın seri numarasını","IEEE tarafından üretici firmaya atanan üretici kodunu","Ağ kimliğini","Alt ağ maskesini"], a:1,
+  e:"İlk 24 bit OUI: üretici kodu. Son 24 bit: cihaza özel seri numarası."},
+ {t:"MAC ve IP", q:"MAC adresi ve IP adresi OSI modelinin hangi katmanlarında çalışır?",
+  o:["MAC: 1. katman, IP: 2. katman","MAC: 2. katman, IP: 3. katman","MAC: 3. katman, IP: 4. katman","İkisi de 7. katmanda"], a:1,
+  e:"MAC → Veri Bağı (2. katman), IP → Ağ katmanı (3. katman)."},
+ {t:"Ağ Cihazları", q:"Bir porttan gelen veriyi hedef ayırmadan diğer tüm portlara yayınlayan (broadcast) ve OSI 1. katmanda çalışan cihaz hangisidir?",
+  o:["Switch","Router","Hub","Access Point"], a:2, e:"Hub fizikseldir. Gereksiz trafik ve çarpışmalara yol açar."},
+ {t:"Ağ Cihazları", q:"MAC Adres Tablosu tutarak gelen çerçeveyi yalnızca hedef cihazın bulunduğu porta ileten cihaz hangisidir?",
+  o:["Hub","Switch","Repeater","Modem"], a:1, e:"Switch, OSI 2. katmanda MAC adresleriyle çalışır."},
+ {t:"Ağ Cihazları", q:"Farklı ağları birbirine bağlayan, IP adreslerini inceleyip yönlendirme tablosuyla en uygun yolu seçen cihaz hangisidir?",
+  o:["Router (Yönlendirici)","Hub","Repeater","NIC"], a:0, e:"Router, OSI 3. katmanda (Ağ) çalışır."},
+ {t:"Ağ Cihazları", q:"Kablo mesafesi uzadıkça zayıflayan sinyalleri güçlendirerek daha uzağa ileten cihaz hangisidir?",
+  o:["Repeater (Tekrarlayıcı)","Switch","Access Point","Router"], a:0, e:"Repeater sinyali yeniler/güçlendirir (1. katman)."},
+ {t:"Ağ Cihazları", q:"Kablolu bir yerel ağı kablosuz (Wi-Fi) hale getiren cihaz hangisidir?",
+  o:["Modem","Hub","Access Point (Erişim Noktası)","Repeater"], a:2, e:"Access Point kablosuz cihazların ağa dahil olmasını sağlar."},
+ {t:"Ağ Ölçekleri", q:"Bir üniversite kampüsünde birden fazla binadaki LAN'ları birbirine bağlayan ağ türü hangisidir?",
+  o:["LAN","CAN","WAN","PAN"], a:1, e:"Kampüs Ağı (CAN), birbirine bağlı LAN'ların bütünüdür."},
+ {t:"Bant Genişliği", q:"1 Mbps kaç bps'e eşittir?",
+  o:["1.000 bps","1.000.000 bps","1.000.000.000 bps","100 bps"], a:1, e:"Kbps = 1.000, Mbps = 1.000.000, Gbps = 1.000.000.000 bps."},
+ {t:"OSI Modeli", q:"OSI modelinde verilerin uygun formata dönüştürüldüğü, şifrelendiği ve sıkıştırıldığı katman hangisidir?",
+  o:["Oturum (Session)","Sunum (Presentation)","Taşıma (Transport)","Uygulama (Application)"], a:1,
+  e:"6. katman Sunum: ASCII, JPEG, SSL/TLS örnekleri."},
+ {t:"OSI / TCP-IP", q:"TCP ve UDP protokolleri hangi katmanda yer alır?",
+  o:["Ağ katmanı","Veri bağı katmanı","Taşıma katmanı","Fiziksel katman"], a:2, e:"TCP ve UDP, Taşıma (Transport) katmanı protokolleridir."},
+ {t:"IP Adresleri", q:"IPv4 ve IPv6 adresleri sırasıyla kaç bit uzunluğundadır?",
+  o:["32 bit – 128 bit","48 bit – 64 bit","16 bit – 32 bit","64 bit – 128 bit"], a:0, e:"IPv4: 32 bit (4 oktet), IPv6: 128 bit."},
+ {t:"IP Adresleri", q:"192.168.1.10 IP adresi hangi IPv4 adres sınıfına girer?",
+  o:["A sınıfı","B sınıfı","C sınıfı","D sınıfı"], a:2, e:"C sınıfı aralığı 192.0.0.0 – 223.255.255.255'tir."},
+ {t:"IP Adresleri", q:"/24 alt ağ maskesinin ondalık gösterimi hangisidir?",
+  o:["255.0.0.0","255.255.0.0","255.255.255.0","255.255.255.255"], a:2, e:"/24 = ilk 24 bit 1 → 255.255.255.0."},
+ {t:"IP Adresleri", q:"Multicast (çoklu gönderim) grupları için kullanılan ve hostlara atanmayan IPv4 sınıfı hangisidir?",
+  o:["B sınıfı","C sınıfı","D sınıfı","E sınıfı"], a:2, e:"D sınıfı (224–239) multicast içindir. E sınıfı deneyseldir."},
+ {t:"Kablolama", q:"RJ-45 konnektörü kaç pinlidir?",
+  o:["4","6","8","12"], a:2, e:"RJ-45, 8 pinli (8P8C) modüler konnektördür."},
+ {t:"Kablolama", q:"T568B standardına göre 1. pinin rengi hangisidir?",
+  o:["Beyaz/Yeşil","Beyaz/Turuncu","Mavi","Kahverengi"], a:1,
+  e:"T568B sırası: Beyaz/Turuncu, Turuncu, Beyaz/Yeşil, Mavi, Beyaz/Mavi, Yeşil, Beyaz/Kahve, Kahve."},
+ {t:"Kablolama", q:"Bilgisayar–switch gibi FARKLI tip cihazları bağlamak için hangi kablo kullanılır?",
+  o:["Çapraz (Crossover) kablo","Düz (Straight-Through) kablo","Koaksiyel kablo","Seri port kablosu"], a:1,
+  e:"Düz kablo farklı cihazlar, çapraz kablo aynı tip cihazlar içindir."},
+ {t:"Topolojiler", q:"Tüm cihazların merkezi bir düğüme (switch/hub) bağlı olduğu ve merkezi cihaz arızasının ağı çökertebildiği topoloji hangisidir?",
+  o:["Bus (Veri Yolu)","Yıldız (Star)","Halka (Ring)","Örgü (Mesh)"], a:1, e:"Yıldız topolojide arıza tespiti kolaydır ama merkez kritik noktadır."},
+ {t:"Topolojiler", q:"Her cihazın diğer tüm cihazlara bağlı olduğu, yüksek güvenilirlik sağlayan ama maliyetli topoloji hangisidir?",
+  o:["Ağaç (Tree)","Halka (Ring)","Örgü (Mesh)","Bus"], a:2, e:"Tam örgü (Mesh) topolojide her düğüm diğer tüm düğümlere bağlıdır."},
+ {t:"ARP", q:"ARP (Address Resolution Protocol) ne işe yarar?",
+  o:["MAC adresini IP adresine çevirir","IP adresine karşılık gelen MAC adresini bulur","Alan adını IP'ye çevirir","Otomatik IP adresi dağıtır"], a:1,
+  e:"ARP, bilinen IP adresine karşılık gelen MAC adresini çözümler. ARP isteği broadcast olarak gönderilir."}
+];
+
+// Soru havuzunda 37 soru var; her açılışta rastgele 30 tanesi seçilir.
+const TOTAL = 30;
+const LETTERS = ["A","B","C","D"];
+let current = [];
+let submitted = false;
+
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function build(){
+  submitted = false;
+  const picked = shuffle(QUESTIONS).slice(0, TOTAL);
+  current = picked.map(q=>{
+    const order = shuffle(q.o.map((txt,i)=>({txt,i})));
+    return {...q, opts:order, correctIdx: order.findIndex(x=>x.i===q.a)};
+  });
+  const form = document.getElementById("quiz");
+  form.innerHTML = "";
+  current.forEach((q,qi)=>{
+    const div = document.createElement("div");
+    div.className = "q"; div.id = "q"+qi;
+    div.innerHTML = `<div class="topic">${q.t}</div><h3>${qi+1}. ${q.q}</h3>
+      <div class="opts">${q.opts.map((op,oi)=>`
+        <label class="opt" id="q${qi}o${oi}">
+          <input type="radio" name="q${qi}" value="${oi}">
+          <span class="letter">${LETTERS[oi]})</span><span>${op.txt}</span>
+        </label>`).join("")}</div>
+      <div class="explain"></div>`;
+    form.appendChild(div);
+  });
+  form.querySelectorAll("input[type=radio]").forEach(r=>r.addEventListener("change",e=>{
+    e.target.closest(".q").classList.add("answered"); updateProgress();
+  }));
+  document.getElementById("result").style.display="none";
+  document.getElementById("submitBtn").style.display="";
+  document.getElementById("printBtn").style.display="none";
+  updateProgress();
+  window.scrollTo({top:0});
+}
+
+function updateProgress(){
+  const n = current.filter((_,qi)=>document.querySelector(`input[name=q${qi}]:checked`)).length;
+  document.getElementById("barFill").style.width = (n/TOTAL*100)+"%";
+  document.getElementById("progressText").textContent = `${n} / ${TOTAL} soru cevaplandı`;
+}
+
+function grade(){
+  const answeredCount = current.filter((_,qi)=>document.querySelector(`input[name=q${qi}]:checked`)).length;
+  if(answeredCount < TOTAL && !confirmBlank(TOTAL-answeredCount)) return;
+  submitted = true;
+  let ok=0, bad=0, empty=0;
+  current.forEach((q,qi)=>{
+    const box = document.getElementById("q"+qi);
+    const sel = document.querySelector(`input[name=q${qi}]:checked`);
+    box.classList.add("locked"); box.classList.remove("answered");
+    box.querySelectorAll("input").forEach(i=>i.disabled=true);
+    document.getElementById(`q${qi}o${q.correctIdx}`).classList.add("correct");
+    let status;
+    if(!sel){ empty++; box.classList.add("res-empty"); status="⚪ Boş bırakıldı."; }
+    else if(+sel.value===q.correctIdx){ ok++; box.classList.add("res-ok"); status="✅ Doğru!"; }
+    else { bad++; box.classList.add("res-bad"); document.getElementById(`q${qi}o${sel.value}`).classList.add("wrong");
+           status=`❌ Yanlış. Doğru cevap: ${LETTERS[q.correctIdx]}`; }
+    box.querySelector(".explain").innerHTML = `<b>${status}</b> ${q.e}`;
+  });
+  const score = Math.round(ok*100/TOTAL);
+  const name = document.getElementById("name").value.trim();
+  const no = document.getElementById("no").value.trim();
+  let msg = score>=85?"Harika iş! 🎉":score>=70?"Çok iyi! 👏":score>=50?"İyi, biraz daha tekrar faydalı olur. 📚":"Konuları tekrar gözden geçirmelisin. 💪";
+  const r = document.getElementById("result");
+  r.innerHTML = `<h2>Sonuç${name?" – "+escapeHtml(name):""}${no?" ("+escapeHtml(no)+")":""}</h2>
+    <div class="score">${ok} / ${TOTAL} doğru · ${score} puan</div>
+    <div class="stats">
+      <div class="s-ok">Doğru: ${ok}</div>
+      <div class="s-bad">Yanlış: ${bad}</div>
+      <div class="s-empty">Boş: ${empty}</div>
+    </div>
+    <p style="margin:12px 0 0">${msg} Aşağıda her sorunun doğru cevabını ve açıklamasını görebilirsin.</p>`;
+  r.style.display="block";
+  document.getElementById("submitBtn").style.display="none";
+  document.getElementById("printBtn").style.display="";
+  window.scrollTo({top:r.offsetTop-10,behavior:"smooth"});
+}
+
+function confirmBlank(n){
+  // Tarayıcı diyaloğu yerine sayfa içi uyarı
+  const btn = document.getElementById("submitBtn");
+  if(btn.dataset.warned==="1"){ btn.dataset.warned=""; btn.textContent="Testi Bitir ve Puanı Hesapla"; return true; }
+  btn.dataset.warned="1";
+  btn.textContent = `${n} boş soru var! Yine de bitirmek için tekrar tıkla`;
+  const firstEmpty = current.findIndex((_,qi)=>!document.querySelector(`input[name=q${qi}]:checked`));
+  document.getElementById("q"+firstEmpty).scrollIntoView({behavior:"smooth",block:"center"});
+  return false;
+}
+
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+document.getElementById("submitBtn").addEventListener("click",grade);
+document.getElementById("resetBtn").addEventListener("click",()=>{ const b=document.getElementById("submitBtn"); b.dataset.warned=""; b.textContent="Testi Bitir ve Puanı Hesapla"; build(); });
+document.getElementById("printBtn").addEventListener("click",()=>window.print());
+build();
+</script>
+</body>
+</html>
