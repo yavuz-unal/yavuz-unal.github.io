@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bellek testi</title>
+<meta name="claude:search" content="Bilgisayar mimarisi dersi için bellek konusunda 38 soruluk çoktan seçmeli bir test. Her soru işaretlenince doğru ya da yanlış olduğu ve kısa açıklaması gösterilir, üstteki skor çubuğu doğru ve yanlış sayısını sayar. SRAM, DRAM, bellek hiyerarşisi, yerellik, önbellek eşleme yöntemleri, çıkarma ve yazma politikalarını kapsar. Quiz, deneme sınavı, alıştırma soruları.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#5d5852,#a59e95);--line:light-dark(#d2cdc6,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#1d6b3a,#5fd38b);--okbg:light-dark(#e3f2e8,#183324);--bad:light-dark(#b3261e,#ff7a6e);--badbg:light-dark(#fbe6e3,#3a1c19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#111;color:#eeeae4;padding:28px 16px 24px}
+header .w{max-width:860px;margin:auto}
+header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+header p{margin:0;color:#b9b2a8;max-width:60ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--brick);color:#fff;padding:10px 16px}
+.bar .w{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.bar b{font-size:22px;font-weight:800;margin-inline-end:4px}
+.bar .prog{flex:1 1 160px;height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}
+.bar .prog i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+.bar button{background:#fff;color:#111;border:0;border-radius:6px;padding:0 14px;min-height:40px;font-weight:700}
+</style>
+<header><div class="w">
+<h1>Bellek testi</h1>
+<p>Ders notlarındaki bellek konusundan (bellek teknolojileri, hiyerarşi, yerellik, önbellek) 38 soru. Her soruda bir şık seçin; doğru mu yanlış mı hemen görürsünüz, skor üstte sayılır.</p>
+</div></header>
+<div class="bar" role="status" aria-live="polite"><div class="w">
+<span><b id="nOk">0</b>doğru</span>
+<span><b id="nBad">0</b>yanlış</span>
+<span><b id="nLeft">38</b>kalan</span>
+<span class="prog"><i id="pr"></i></span>
+<button id="reset" type="button">Baştan başla</button>
+</div></div>
+
+<style>
+main{max-width:860px;margin:auto;padding:24px 16px 40px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.q .n{font-size:13px;color:var(--mute);font-weight:500;margin-bottom:4px}
+.q h2{font-size:18px;line-height:1.4;margin:0 0 14px;font-weight:700}
+.q code{font-family:ui-monospace,Menlo,monospace;font-size:.95em}
+.opts{display:grid;gap:8px}
+.opts button{display:flex;gap:12px;align-items:flex-start;text-align:start;background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;min-height:44px;line-height:1.4}
+.opts button:not(:disabled):hover{border-color:var(--ink)}
+.opts button:disabled{cursor:default}
+.opts .l{flex:none;font-weight:800;width:1.2em}
+.opts .ok{border-color:var(--ok);background:var(--okbg)}
+.opts .bad{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:12px;padding:12px 14px;border-radius:8px;font-size:15px;display:none}
+.fb.ok{display:block;background:var(--okbg);color:var(--ink);border-inline-start:4px solid var(--ok)}
+.fb.bad{display:block;background:var(--badbg);color:var(--ink);border-inline-start:4px solid var(--bad)}
+.fb strong{display:block;margin-bottom:2px}
+#res{display:none;background:#111;color:#eeeae4;border-radius:10px;padding:24px;margin-top:8px}
+#res h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 12px}
+#res .big{display:flex;flex-wrap:wrap;gap:12px 32px;margin-bottom:14px}
+#res .big div{font-size:15px;color:#b9b2a8}
+#res .big b{display:block;font-size:44px;line-height:1;color:#fff}
+#res .big .o b{color:#5fd38b}#res .big .x b{color:#ff7a6e}
+#res ul{margin:8px 0 16px;padding-inline-start:20px}
+#res li{margin-bottom:4px}
+#res a{color:#ff9a85}
+#res button{background:var(--brick);color:#fff;border:0;border-radius:6px;padding:0 18px;min-height:44px;font-weight:700}
+</style>
+<main>
+<div id="qs"></div>
+<section id="res" aria-live="polite"></section>
+</main>
+
+<script>
+{
+const Q=[
+["Ders notlarındaki dört bellek teknolojisinden hangisi en hızlı, ama GiB başına en pahalı olanıdır?",["DRAM","SRAM","Flash","Manyetik disk"],1,"SRAM 0,5–2,5 ns ile en hızlısıdır; GiB başına fiyatı da 500–1000 $ ile en yüksektir."],
+["Tabloya göre manyetik diskin ortalama erişim zamanı hangi aralıktadır?",["0,5–2,5 ns","50–70 ns","5.000–50.000 ns","5.000.000–20.000.000 ns (5–20 ms)"],3,"Manyetik disk 5–20 milyon ns sürer; flash 5.000–50.000 ns, DRAM 50–70 ns."],
+["“Bellek duvarı” neyi anlatır?",["Önbellek ile ana bellek arasındaki fiziksel ayrımı","İşlemci ile bellek arasındaki hız farkının her yıl büyümesini","DRAM'in yenilenme zorunluluğunu","Ana belleğin adres sınırını"],1,"İşlemci her yıl hızla hızlandı, bellek çok daha yavaş hızlandı; aradaki fark her yıl büyüdü."],
+["Boru hattında <code>ld</code> buyruğu BO aşamasında 3 vuruş fazladan beklerse, normalde 9 vuruşta biten örnek program kaç vuruşta biter?",["9","10","12","27"],2,"Arkadaki buyruklar da aşama dolu olduğu için bekler; program 9 yerine 12 vuruşa çıkar."],
+["<code>ld</code> BO aşamasında 100 vuruş beklerse ne olur?",["Sadece ld buyruğu gecikir, diğerleri devam eder","Bütün boru hattı 100 vuruş durur","Boru hattı ld'yi atlayıp devam eder","Gecikme önbellek tarafından tamamen gizlenir"],1,"Buyruklar sırayla ilerlediği için arkadakiler de ilerleyemez; boru hattı 100 vuruş durur."],
+["Notlara göre bilgisayarın 5 ana bileşeninden biri <u>değildir</u>?",["Veriyolu","Denetim","Önbellek","Giriş"],2,"Beş ana bileşen: veriyolu, denetim, bellek, giriş, çıkış."],
+["Bir belleği “rastgele erişimli” yapan özellik nedir?",["Verinin rastgele adreslere yazılması","Belleğin neresine erişilirse erişilsin gecikmenin aynı olması","Güç kesilince verinin korunması","Verinin sırayla okunması"],1,"RAM bir erişim özelliğidir: 10. adres de 1 milyonuncu adres de aynı sürede okunur. Karşıt örnek manyetik bant gibi sıralı erişimdir."],
+["Güç kesildiğinde verisini kaybeden (geçici) bellekler hangileridir?",["Flash ve manyetik disk","SRAM ve DRAM","SRAM ve flash","DRAM ve manyetik disk"],1,"SRAM ve DRAM geçicidir; flash ve manyetik disk kalıcıdır."],
+["SRAM'de bir bit kaç transistörle tutulur?",["1 transistör ve 1 sığaç","4 transistör","6 transistör (4 saklama + 2 erişim)","12 transistör"],2,"Karşılıklı bağlı iki DEĞİL kapısı (4 transistör) biti tutar, 2 erişim transistörü okuma/yazmayı sağlar. Bazı tasarımlarda 8."],
+["DRAM neden düzenli olarak yenilenmek (tazelenmek) zorundadır?",["Transistörleri zamanla ısınır","Sığaçtaki yük zamanla sızar","Satır tamponu dolar","Güç kesildiğinde veriyi korumak için"],1,"Bit sığaçta yük olarak saklanır ve bu yük sızar; veri kaybolmadan okunup yeniden yazılmalıdır. SRAM'de böyle bir şey gerekmez."],
+["Hata düzeltme kodlu (ECC) DRAM modüllerinde genelde kaç yonga bulunur?",["4","8","9","16"],2,"Normal modüllerde genelde 8 yonga, ECC modüllerde ek bitler için 9 yonga bulunur."],
+["Bir öğrenci “SRAM daha hızlıysa ana belleği de SRAM'den yapalım” diyor. En uygun cevap hangisi?",["SRAM yenileme gerektirdiği için olmaz","SRAM silikonda çok yer kaplar, bit başına maliyeti çok yüksektir","SRAM kalıcı olduğu için ana bellek olamaz","SRAM DRAM'den yavaştır"],1,"SRAM hızlıdır ama yoğunluğu düşük, bit başına maliyeti yüksektir. Bu yüzden küçük önbelleklerde kullanılır."],
+["DRAM'deki satır tamponu (row buffer) ne işe yarar?",["Bozuk satırları işaretler","Erişilen satırı geçici olarak tutar, aynı satıra yapılan sonraki erişimleri hızlandırır","Yenileme sırasında veriyi yedekler","Sanal adresleri fiziksel adrese çevirir"],1,"Aynı satıra art arda erişilme eğilimi yüksek olduğu için satır tamponda tutulur ve erişim zamanı kısalır."],
+["Bellek denetleyicisi günümüzde genellikle nerededir ve neden?",["Diskte, kapasite için","İşlemcinin içinde, gecikmeyi azaltmak ve bant genişliğini artırmak için","Önbellekte, yenilemeyi kolaylaştırmak için","İşletim sisteminde, yazılımla yönetmek için"],1,"Eskiden işlemcinin dışındaydı; bugün gecikmeyi azaltmak ve bant genişliğini artırmak için işlemcinin içinde."],
+["Biniştirme (interleaving) nedir?",["Verinin önbellekte iki kopyasını tutmak","Ardışık adresleri farklı bank/bloklara dağıtıp erişimleri paralel yapmak","DRAM'i periyodik olarak yenilemek","Önbellek satırlarını kümelere ayırmak"],1,"Program verisi bellekte paralellik oluşturacak şekilde saklanır; erişimler boru hattı mantığıyla üst üste biner."],
+["4 bank'lı biniştirmede <code>0x06</code> adresi hangi bank'a düşer?",["bank0","bank1","bank2","bank3"],2,"Bank = adres mod 4 → 6 mod 4 = 2."],
+["Birden fazla kanal, birden fazla bank'a göre bant genişliği açısından neden daha avantajlıdır?",["Kanallar daha az yenileme ister","Farklı kanalların farklı veri yolları vardır","Kanallar SRAM'den yapılır","Kanallar daha büyük satır tamponuna sahiptir"],1,"Farklı kanallar ayrı veri yollarına sahip olduğu için aynı anda daha çok veri taşınabilir."],
+["Flash belleğin zayıf yönü ve buna çözüm olarak ne yapılır?",["Yavaş ve sesli olması; dönüş hızı artırılır","Hücrelerin yazma ömrünün sınırlı olması; yazmalar farklı adreslere dağıtılır","Yenileme gerektirmesi; satır tamponu kullanılır","Geçici olması; ECC eklenir"],1,"Flash (EEPROM temelli) hücreler sınırlı sayıda yazılabilir; denetleyici yazmaları farklı adreslere dağıtır."],
+["Manyetik diskin hızında rol oynayan üç özellik hangileridir?",["Dönüş hızı, erişim süresi, aktarma hızı","Transistör sayısı, yoğunluk, maliyet","Satır sayısı, yol sayısı, öbek boyutu","Yenileme süresi, ECC, kanal sayısı"],0,"Fiziksel dönüş hızı, erişim süresi ve aktarma hızı birlikte etkileşerek rol oynar."],
+["Bellek hiyerarşisinde yukarı (işlemciye doğru) çıkıldıkça ne olur?",["Daha yavaş, büyük ve ucuz","Daha hızlı, küçük ve bit başına daha pahalı","Daha hızlı, büyük ve ucuz","Hız değişmez, sadece boyut küçülür"],1,"Yukarı çıktıkça hızlı, küçük, pahalı; aşağı indikçe yavaş, büyük, ucuz. Amaç en üstteki kadar hızlı, en alttaki kadar büyük görünmek."],
+["Bir döngüde <code>i</code> değişkenine her turda tekrar erişilmesi hangi yerelliğe örnektir?",["Alanda yerellik","Zamanda yerellik","Sıralı erişim","Biniştirme"],1,"Aynı veriye kısa süre içinde tekrar erişilmesi zamanda yerelliktir (temporal locality)."],
+["Bir dizinin elemanlarını sırayla okumak (adresler 0, 8, 16, 24…) hangi yerelliğe örnektir?",["Zamanda yerellik","Alanda yerellik","Pinpon etkisi","Rastgele erişim"],1,"Erişilen adresin komşularına da erişilmesi alanda yerelliktir (spatial locality)."],
+["3 buyruklu bir döngü 100 kez dönüyor. Buyruk okumalarında kaç bulamama olur?",["0","3","100","300"],1,"İlk turda 3 buyruk bellekten getirilir (3 bulamama), sonraki 297 okumanın hepsi bulma olur."],
+["Önbellekteki bir veri için hiyerarşinin kuralı nedir?",["Ana bellekte bulunmaz","Ana bellekte de vardır; her üst katman alttakinin alt kümesidir","Sadece diskte de vardır","Yalnızca yazmaçlarda tutulur"],1,"Her üst katman bir alt katmanın alt kümesidir; aranan veri üstte yoksa bir alt katmana bakılır."],
+["Önbellek kim tarafından yönetilir?",["İşletim sistemi","Derleyici","Tamamen donanım","Programcı"],2,"Derleyici ya da işletim sistemi veriyi önbelleğin şurasına koy diyemez; ama yerelliği artıran kodla önbellekten daha iyi yararlanılabilir."],
+["Bulamama gecikmesi hangi bileşenlerden oluşur?",["Belleğe erişim süresi + verinin bulunup bulunmadığının belirlenme süresi","Önbellekte yer açılma süresi (yer yoksa) + verinin getirilme süresi","Yenileme süresi + satır tamponu süresi","Bulma süresi × bulma oranı"],1,"İlk şık bulma zamanının tanımıdır; bulamama gecikmesi yer açma ve verinin getirilme süresidir."],
+["8 satırlı doğrudan eşlemeli önbellekte 22 numaralı öbek hangi satıra yerleşir?",["2","4","6","7"],2,"Satır = öbek adresi mod satır sayısı = 22 mod 8 = 6."],
+["Doğrudan eşlemeli önbellekte bulma için hangi iki koşul sağlanmalıdır?",["Kirli bit 1 ve dizin eşit","Geçerlilik biti 1 ve etiketler eşit","Bayt seçici 0 ve etiket eşit","Satır dolu ve LRU biti 1"],1,"Satırdaki veri anlamlı olmalı (geçerlilik biti 1) ve etiket aranan adresin etiketiyle aynı olmalı."],
+["Pinpon etkisi nedir?",["İki programın aynı sayfayı paylaşması","Doğrudan eşlemelide aynı satıra düşen iki öbeğe sırayla erişilince birbirini önbellekten atması","Önbellek ile disk arasında sürekli yenileme yapılması","LRU'nun en yeni veriyi çıkarması"],1,"Veri önbellek ile ana bellek arasında masa tenisi topu gibi gidip gelir; önbellekte boş yer olsa bile."],
+["Tam ilişkili önbellekte kaç karşılaştırıcı gerekir?",["1","Yol sayısı kadar","Satır sayısı kadar","Hiç gerekmez"],2,"Veri her satırda olabileceği için bütün satırlara aynı anda bakılır; içerikle adreslenebilir bellek (CAM) kullanılır."],
+["16 satırlı, 4 yollu kümeli ilişkili önbellekte kaç küme vardır ve 13 numaralı öbek hangi kümeye düşer?",["4 küme, küme 1","4 küme, küme 3","8 küme, küme 5","16 küme, küme 13"],0,"16 / 4 = 4 küme. Küme = 13 mod 4 = 1; öbek o kümedeki 4 yerden boş olan birine yazılır."],
+["Doğrudan eşlemeli önbellekte veri çıkarma politikası nasıl işler?",["LRU kullanılır","FIFO kullanılır","Seçim yoktur; o satırdaki veri çıkarılır","Rastgele seçilir"],2,"Her öbeğin tek bir yeri olduğu için o hücredeki veri çıkarılır; politika tam ve kümeli ilişkili yapılarda gerekir."],
+["LRU'nun dayandığı ilke ve zayıf yanı nedir?",["Alanda yerellik; küçük önbelleklerde çalışmaz","Zamanda yerellik; yol sayısı arttıkça (ör. 32+) takip donanımı zorlaşır ve yavaşlar","Rastgelelik; başarımı düşüktür","FIFO sırası; yenileme gerektirir"],1,"Yakında kullanılan veri tekrar kullanılacaktır varsayımına (zamanda yerellik) dayanır; yol sayısı arttıkça pahalılaşır."],
+["Donanımı en basit olan veri çıkarma yöntemi hangisidir?",["LRU","FIFO","Rastgele","Tam ilişkili"],2,"Rastgele çıkarmanın donanımı en basittir ve başarımı çoğu zaman beklenenden iyidir."],
+["Sonradan yaz (write-back) yönteminde değişen satır nasıl takip edilir?",["Geçerlilik biti sıfırlanır","Kirli bit ile işaretlenir; ana bellek satır çıkarılınca güncellenir","Ana belleğe hemen yazılır","Etiket silinir"],1,"Sadece önbelleğe yazılır, satır kirli bit ile işaretlenir; çok hızlıdır ama ana bellek satır çıkarılana kadar güncel değildir."],
+["Hepsine yaz (write-through) yönteminin artısı ve eksisi nedir?",["Artı: çok hızlı; eksi: ana bellek güncel değil","Artı: ana bellek hep güncel; eksi: her yazmada ana belleğe gidildiği için yavaş","Artı: kirli bit gerekmez ve hızlı; eksi: veri kaybolur","Artı: pinpon biter; eksi: karşılaştırıcı sayısı artar"],1,"Hem önbelleğe hem ana belleğe anında yazılır."],
+["Önbellekte olmayan bir adrese yazarken “yaz ve yer ayır” (write-allocate) ne yapar?",["Veriyi sadece ana belleğe yazar, önbelleğe getirmez","Öbeği önbelleğe getirir ve yazmayı orada yapar","Yazma işlemini iptal eder","Veriyi diske yazar"],1,"Aynı bölgeye tekrar yazılacaksa avantajlıdır. Yaz ve bırak (write-no-allocate) ise doğrudan ana belleğe yazar."],
+["Çok seviyeli önbellek (2. seviye önbellek) neden kullanılır?",["Ana belleği tamamen ortadan kaldırmak için","1. seviyede bulamama olduğunda yaşanan yüksek gecikmeyi azaltmak için","DRAM yenilemesini önlemek için","Sanal adres dönüşümü için"],1,"Bulamama gecikmesi hâlâ çok yüksek olabilir; ana bellekten daha hızlı bir 2. seviye önbellek bu cezayı azaltır."]
+];
+
+const L='ABCD',$=i=>document.getElementById(i);
+let st={order:[],ans:{}};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function fresh(){st={order:Q.map((q,i)=>({q:i,o:shuf([0,1,2,3])})),ans:{}}}
+function render(){
+ $('qs').innerHTML=st.order.map((it,k)=>{const q=Q[it.q];return `<article class="q" id="q${k}"><div class="n">Soru ${k+1} / ${Q.length}</div><h2>${q[0]}</h2><div class="opts">${it.o.map((oi,j)=>`<button type="button" data-k="${k}" data-o="${oi}"><span class="l">${L[j]}</span><span>${q[1][oi]}</span></button>`).join('')}</div><div class="fb"></div></article>`}).join('');
+ for(const k in st.ans)paint(+k);
+ score();
+}
+function paint(k){
+ const it=st.order[k],q=Q[it.q],pick=st.ans[k],el=$('q'+k),ok=pick===q[2];
+ el.querySelectorAll('button').forEach(b=>{b.disabled=true;const o=+b.dataset.o;if(o===q[2])b.classList.add('ok');else if(o===pick)b.classList.add('bad')});
+ const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');
+ fb.innerHTML=`<strong>${ok?'Doğru':'Yanlış'}</strong>${q[3]}`;
+}
+function score(){
+ const ks=Object.keys(st.ans),ok=ks.filter(k=>st.ans[k]===Q[st.order[k].q][2]).length,bad=ks.length-ok;
+ $('nOk').textContent=ok;$('nBad').textContent=bad;$('nLeft').textContent=Q.length-ks.length;
+ $('pr').style.width=ks.length/Q.length*100+'%';
+ const r=$('res');
+ if(ks.length<Q.length){r.style.display='none';return}
+ const wrong=ks.filter(k=>st.ans[k]!==Q[st.order[k].q][2]).map(Number).sort((a,b)=>a-b);
+ const pct=Math.round(ok/Q.length*100);
+ r.style.display='block';
+ r.innerHTML=`<h2>${pct>=85?'Çok iyi!':pct>=60?'Fena değil.':'Biraz daha tekrar lazım.'}</h2><div class="big"><div class="o"><b>${ok}</b>doğru</div><div class="x"><b>${bad}</b>yanlış</div><div><b>%${pct}</b>başarı</div></div>${wrong.length?`<div>Yanlış yaptığınız sorular:</div><ul>${wrong.map(k=>`<li><a href="#q${k}">Soru ${k+1}</a></li>`).join('')}</ul>`:'<p>Hiç yanlışınız yok.</p>'}<button type="button" id="again">Yeniden çöz (sorular karışır)</button>`;
+ $('again').onclick=restart;
+}
+function restart(){fresh();render();window.scrollTo({top:0})}
+$('qs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=+b.dataset.k;st.ans[k]=+b.dataset.o;paint(k);score()});
+$('reset').onclick=restart;
+window.claude?.hot?.snapshot?.(()=>st);
+const start=d=>{if(d&&d.order&&d.order.length===Q.length)st=d;else fresh();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
