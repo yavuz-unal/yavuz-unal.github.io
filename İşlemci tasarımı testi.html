@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>İşlemci tasarımı testi</title>
+<meta name="claude:search" content="Bilgisayar mimarisi dersi için işlemci tasarımı konusunda 31 soruluk çoktan seçmeli bir test. Her soru işaretlenince doğru ya da yanlış olduğu ve kısa açıklaması gösterilir, üstteki skor çubuğu doğru ve yanlış sayısını sayar. Tasarım aşamaları, RV32-I buyrukları, program sayacı, yazmaç öbeği, AMB, anlık oluşturma birimi, veri belleği ve tek çevrimli veriyolu konularını kapsar. Quiz, deneme sınavı, alıştırma soruları.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#5d5852,#a59e95);--line:light-dark(#d2cdc6,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#1d6b3a,#5fd38b);--okbg:light-dark(#e3f2e8,#183324);--bad:light-dark(#b3261e,#ff7a6e);--badbg:light-dark(#fbe6e3,#3a1c19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#111;color:#eeeae4;padding:28px 16px 24px}
+header .w{max-width:860px;margin:auto}
+header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+header p{margin:0;color:#b9b2a8;max-width:60ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--brick);color:#fff;padding:10px 16px}
+.bar .w{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.bar b{font-size:22px;font-weight:800;margin-inline-end:4px}
+.bar .prog{flex:1 1 160px;height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}
+.bar .prog i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+.bar button{background:#fff;color:#111;border:0;border-radius:6px;padding:0 14px;min-height:40px;font-weight:700}
+</style>
+<header><div class="w">
+<h1>İşlemci tasarımı testi</h1>
+<p>İşlemci tasarımı ders notlarından (tasarım aşamaları, RV32-I buyrukları, veriyolu birimleri, dallanma ve tüm veriyolu) 31 soru. Her soruda bir şık seçin; doğru mu yanlış mı hemen görürsünüz, skor üstte sayılır.</p>
+</div></header>
+<div class="bar" role="status" aria-live="polite"><div class="w">
+<span><b id="nOk">0</b>doğru</span>
+<span><b id="nBad">0</b>yanlış</span>
+<span><b id="nLeft">31</b>kalan</span>
+<span class="prog"><i id="pr"></i></span>
+<button id="reset" type="button">Baştan başla</button>
+</div></div>
+
+<style>
+main{max-width:860px;margin:auto;padding:24px 16px 40px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.q .n{font-size:13px;color:var(--mute);font-weight:500;margin-bottom:4px}
+.q h2{font-size:18px;line-height:1.4;margin:0 0 14px;font-weight:700}
+.q code{font-family:ui-monospace,Menlo,monospace;font-size:.95em}
+.opts{display:grid;gap:8px}
+.opts button{display:flex;gap:12px;align-items:flex-start;text-align:start;background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;min-height:44px;line-height:1.4}
+.opts button:not(:disabled):hover{border-color:var(--ink)}
+.opts button:disabled{cursor:default}
+.opts .l{flex:none;font-weight:800;width:1.2em}
+.opts .ok{border-color:var(--ok);background:var(--okbg)}
+.opts .bad{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:12px;padding:12px 14px;border-radius:8px;font-size:15px;display:none}
+.fb.ok{display:block;background:var(--okbg);color:var(--ink);border-inline-start:4px solid var(--ok)}
+.fb.bad{display:block;background:var(--badbg);color:var(--ink);border-inline-start:4px solid var(--bad)}
+.fb strong{display:block;margin-bottom:2px}
+#res{display:none;background:#111;color:#eeeae4;border-radius:10px;padding:24px;margin-top:8px}
+#res h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 12px}
+#res .big{display:flex;flex-wrap:wrap;gap:12px 32px;margin-bottom:14px}
+#res .big div{font-size:15px;color:#b9b2a8}
+#res .big b{display:block;font-size:44px;line-height:1;color:#fff}
+#res .big .o b{color:#5fd38b}#res .big .x b{color:#ff7a6e}
+#res ul{margin:8px 0 16px;padding-inline-start:20px}
+#res li{margin-bottom:4px}
+#res a{color:#ff9a85}
+#res button{background:var(--brick);color:#fff;border:0;border-radius:6px;padding:0 18px;min-height:44px;font-weight:700}
+</style>
+<main>
+<div id="qs"></div>
+<section id="res" aria-live="polite"></section>
+</main>
+
+<script>
+{
+const Q=[
+["İşlemci tasarımı aşamalarının doğru sırası hangisidir?",["Veriyolu → BKM belirlenmesi → Denetim → BKM gereksinimleri","BKM belirlenmesi → BKM gereksinimleri → Veriyolu oluşturulması → Denetim birimlerinin oluşturulması","Denetim → Veriyolu → BKM gereksinimleri → BKM belirlenmesi","BKM gereksinimleri → Denetim → BKM belirlenmesi → Veriyolu"],1,"Önce buyruk kümesi seçilir, sonra gereksinimleri çıkarılır, ardından veriyolu ve en son denetim birimleri kurulur."],
+["“Denetim birimlerinin oluşturulması” aşamasında neler yapılır?",["Veriyolu bileşenlerinin birleştirilmesi","Denetim noktalarının belirlenmesi ve denetim işaretlerini sağlayacak birimin tasarlanması","Buyruk kümesinin seçilmesi","Yazmaç sayısının belirlenmesi"],1,"Veriyolu bileşenlerinin belirlenmesi ve birleştirilmesi bir önceki aşamanın (veriyolu oluşturulması) işidir."],
+["Değişken boyutlu buyruklar işlemcinin hangi aşamalarının tasarımını doğrudan etkiler?",["Bellek ve geri yazma","Getir (fetch) ve çöz (decode)","Yalnızca yürütme","Yalnızca dallanma"],1,"Buyruğun boyu bilinmeden sonraki buyruğun nerede başladığı bilinemez; getirme ve çözme karmaşıklaşır."],
+["Değişken boyutlu buyruk kullanan bir işlemcide program sayacı nasıl güncellenir?",["Her zaman PS + 4","Bir çoklayıcı PS+2, PS+3, PS+4… gibi değerler arasından seçim yapar","PS hiç değişmez","Her zaman PS + 1"],1,"Sabit 32 bitlik buyruklarda PS + 4 yeterlidir; değişken boyutta buyruk boyuna göre seçim gerekir."],
+["Tasarlanan işlemcinin buyruk kümesi hangi kümenin alt kümesidir?",["x86","ARM AArch64","RV32-I","MIPS64"],2,"Buyruk tablosu RV32-I'nın bir alt kümesidir."],
+["Tasarlanan işlemcinin buyruk tablosunda hangisi <u>yer almaz</u>?",["addi","xor","beq","mul"],3,"Tabloda add, sub, addi, subi, and, xor, lw, sw, beq ve jal vardır; çarpma buyruğu yoktur."],
+["<code>lw hy, anlık(ky1)</code> buyruğu ne yapar?",["hy'deki değeri (ky1 + anlık) adresine yazar","Bellekte (ky1 + anlık) adresindeki sözcüğü hy yazmacına yazar","ky1 ile anlığı toplayıp hy'ye yazar","(PS + anlık) adresine atlar"],1,"Yükleme buyruğu: adres ky1 + anlık ile hesaplanır, okunan sözcük hy'ye yazılır."],
+["<code>sw ky2, anlık(ky1)</code> buyruğu ne yapar?",["Bellekte (ky1 + anlık) ile işaretlenen sözcüğe ky2'nin değerini yazar","Bellekten okuyup ky2'ye yazar","ky1 ile ky2'yi toplar","ky2'yi sıfırlar"],0,"Saklama buyruğunun hedef yazmacı yoktur; ky2'deki veri belleğe yazılır."],
+["<code>beq ky1, ky2, anlık</code> buyruğunda ky1 ve ky2 eşit <u>değilse</u> ne olur?",["(PS + anlık) adresine atlanır","Program sayacı 4 artar","Program durur","hy yazmacına 0 yazılır"],1,"Eşitse (PS + anlık) adresine zıplar, değilse sıradaki buyruğa geçer (PS + 4)."],
+["<code>jal hy, anlık</code> buyruğu ne yapar?",["Yalnızca (PS + anlık) adresine atlar","(PS + 4) değerini hy'ye yazar, sonra (PS + anlık) adresine atlar","hy'deki adrese atlar","PS'yi hy'ye yazar ve durur"],1,"Dönüş adresi (PS + 4) saklanır; böylece alt programdan geri dönülebilir."],
+["RV32-I'da yazmaç öbeğinde kaç yazmaç vardır ve her biri kaç bittir?",["16 yazmaç, 32 bit","32 yazmaç, 32 bit","32 yazmaç, 64 bit","8 yazmaç, 16 bit"],1,"RV32-I: 32 yazmaç, 32 bit genişlik."],
+["RV32-I'da bir buyruk aynı anda en fazla kaç yazmaç işleneni okur?",["1","2","3","4"],1,"En fazla iki kaynak yazmaç okunur (ör. add hy, ky1, ky2); bu yüzden yazmaç öbeğinin iki okuma çıkışı vardır."],
+["lw ve sw buyrukları AMB'de hangi işlemi gerektirir ve neden?",["Çıkarma, karşılaştırma için","Toplama, adres hesaplaması (ky1 + anlık) için","VE, maskeleme için","Hiçbir işlem gerektirmez"],1,"Bellek buyruklarında AMB adresi hesaplamak için toplama yapar."],
+["Hangisi RV32-I işlemcisinin veriyolu birimleri arasında sayılmaz?",["Yazmaç öbeği","Aritmetik mantık birimi","Anlık genişletme birimi","Denetim birimi"],3,"Veriyolu birimleri: PS ve buyruk belleği, yazmaç öbeği, AMB, anlık genişletme birimi, veri belleği. Denetim birimi ayrı bir aşamada tasarlanır."],
+["Buyruk belleğinin görevi nedir?",["Programın verilerini tutmak","Program buyruklarını tutmak ve verilen adrese karşılık gelen buyruğu çıktı olarak vermek","Yazmaç değerlerini saklamak","Anlık değerleri genişletmek"],1,"Adresi program sayacından alır, o adresteki buyruğu verir."],
+["Program sayacı neden her saat vuruşunda 4 artar?",["Yazmaçlar 4 bayt olduğu için","Buyruklar 32 bit sabit genişlikte ve bellek bayt adreslemeli olduğu için","4 aşamalı boru hattı olduğu için","Her buyruk 4 saat vuruşu sürdüğü için"],1,"32 bit = 4 bayt; bir sonraki buyruk 4 bayt ilerideki adrestedir."],
+["PS = <code>0x0000012C</code> ise (dallanma yoksa) bir sonraki buyruğun adresi nedir?",["0x0000012D","0x00000130","0x00000140","0x0000012F"],1,"0x12C + 4 = 0x130."],
+["Yazmaç öbeğinin girişleri ve çıkışları için hangisi doğrudur?",["Girişler: adres, yazılacak veri; çıkış: okunan veri","Girişler: kaynak yazmaç no 1 ve 2, hedef yazmaç no, yazılacak veri; çıkışlar: kaynak yazmaç verisi 1 ve 2","Giriş: buyruk; çıkış: genişletilmiş anlık","Girişler: veri 1, veri 2; çıkış: sonuç"],1,"Diğer şıklar sırasıyla veri belleğini, anlık oluşturma birimini ve AMB'yi tarif eder."],
+["Ders notlarına göre AMB'nin yapması gereken işlemler hangileridir?",["Toplama, çarpma, bölme, kaydırma","Toplama, çıkarma, VE, DIŞLAYAN VEYA","Yalnızca toplama ve çıkarma","VE, VEYA, DEĞİL, kaydırma"],1,"Buyruk kümesindeki add/sub/addi/subi, and ve xor için bu dört işlem yeterlidir."],
+["Anlık oluşturma birimine neden ihtiyaç vardır?",["Buyrukları bellekten getirmek için","Farklı uzunluktaki anlık değerleri buyruktan seçip AMB'nin çalıştığı 32 bite işaretle genişletmek için","Yazmaçları sıfırlamak için","PS'yi 4 artırmak için"],1,"Girişi 32 bitlik buyruk, çıkışı 32 bitlik genişletilmiş anlıktır."],
+["12 bitlik anlık <code>0xFFF</code> işaretle 32 bite genişletilirse sonuç nedir?",["0x00000FFF","0xFFFFFFFF (−1)","0xFFF00000","0x0000FFFF"],1,"En üst bit 1 olduğu için üst 20 bit 1 ile doldurulur; değer −1'dir."],
+["12 bitlik anlık <code>0x7FF</code> işaretle 32 bite genişletilirse sonuç nedir?",["0xFFFFF7FF","0x000007FF","0x7FF00000","0x0007FFFF"],1,"İşaret biti 0 olduğu için üst bitler 0 ile doldurulur: +2047."],
+["Veri belleğinin girişleri ve çıkışı hangileridir?",["Girişler: adres, yazılacak veri; çıkış: okunan veri","Giriş: buyruk adresi; çıkış: buyruk","Girişler: kaynak yazmaç numaraları; çıkış: yazmaç verileri","Giriş: buyruk; çıkış: anlık"],0,"Veri belleği verilen adrese okuma ya da yazma yapar."],
+["beq buyruğunda iki yazmacın eşit olduğu veriyolunda nasıl anlaşılır?",["Yazmaç öbeği doğrudan karşılaştırır","AMB iki değeri çıkarır ve “Sıfır” çıkışı sonucun 0 olup olmadığını gösterir","Veri belleğinden okunur","Anlık oluşturma birimi karşılaştırır"],1,"Sonuç 0 ise değerler eşittir; Sıfır çıkışı bir denetim sinyali olarak kullanılır."],
+["Dallanma hedefi veriyolunda nasıl hesaplanır?",["PS + 4","Genişletilmiş anlık sola 1 kaydırılıp PS ile toplanır","Yazmaç verisi 1 + anlık","Genişletilmiş anlık doğrudan PS'ye yazılır"],1,"B türü anlık değeri 2'nin katı olan uzaklığı gösterir; bu yüzden sola 1 kaydırılıp PS'ye eklenir."],
+["PS = <code>0x40</code> ve anlık oluşturma biriminden çıkan değer 8 ise, dallanma alınırsa hedef adres nedir?",["0x48","0x50","0x44","0x80"],1,"8 sola 1 kaydırılınca 16 (0x10) olur; 0x40 + 0x10 = 0x50."],
+["AMB'nin ikinci girişinin önündeki çoklayıcı neyi seçer?",["PS+4 ile dallanma hedefini","Kaynak yazmaç verisi 2 ile genişletilmiş anlığı","AMB sonucu ile veri belleği çıkışını","Buyruk belleği ile veri belleğini"],1,"add/sub için yazmaç verisi, addi/lw/sw için anlık seçilir."],
+["Yazmaç öbeğinin “Hedef Veri” girişinin önündeki çoklayıcı neyi seçer?",["Kaynak yazmaç verisi 1 ile 2'yi","AMB sonucu ile veri belleğinden okunan veriyi","PS ile anlığı","Buyruk ile anlığı"],1,"Aritmetik/mantık buyruklarında AMB sonucu, lw'de bellekten okunan veri yazmaca yazılır."],
+["sw buyruğunda veri belleğinin adresi ve yazılacak veri nereden gelir?",["Adres PS'den, veri anlıktan","Adres AMB sonucundan (ky1 + anlık), veri kaynak yazmaç verisi 2'den","Adres yazmaç verisi 2'den, veri AMB'den","Adres anlıktan, veri PS'den"],1,"AMB adresi hesaplar; ky2'nin değeri “Yazılacak Veri” girişine gider."],
+["Tüm veriyolunda program sayacının girişindeki çoklayıcı neyi seçer?",["PS + 4 ile dallanma hedefi (PS + kaydırılmış anlık)","AMB sonucu ile veri belleği çıkışı","Yazmaç verisi ile anlık","Buyruk ile anlık"],0,"Dallanma alınmıyorsa PS + 4, alınıyorsa dallanma hedefi PS'ye yazılır."],
+["Tüm veriyolunda AMB dışında kaç ayrı toplayıcı vardır ve görevleri nedir?",["1: PS + 4","2: PS + 4 ve dallanma hedefi (PS + kaydırılmış anlık)","3: PS + 4, adres hesabı, dallanma hedefi","Hiç yok, hepsini AMB yapar"],1,"Adres hesabını AMB yapar; PS + 4 ve dallanma hedefi için iki ayrı toplayıcı bulunur."]
+];
+
+const L='ABCD',$=i=>document.getElementById(i);
+let st={order:[],ans:{}};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function fresh(){st={order:Q.map((q,i)=>({q:i,o:shuf([0,1,2,3])})),ans:{}}}
+function render(){
+ $('qs').innerHTML=st.order.map((it,k)=>{const q=Q[it.q];return `<article class="q" id="q${k}"><div class="n">Soru ${k+1} / ${Q.length}</div><h2>${q[0]}</h2><div class="opts">${it.o.map((oi,j)=>`<button type="button" data-k="${k}" data-o="${oi}"><span class="l">${L[j]}</span><span>${q[1][oi]}</span></button>`).join('')}</div><div class="fb"></div></article>`}).join('');
+ for(const k in st.ans)paint(+k);
+ score();
+}
+function paint(k){
+ const it=st.order[k],q=Q[it.q],pick=st.ans[k],el=$('q'+k),ok=pick===q[2];
+ el.querySelectorAll('button').forEach(b=>{b.disabled=true;const o=+b.dataset.o;if(o===q[2])b.classList.add('ok');else if(o===pick)b.classList.add('bad')});
+ const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');
+ fb.innerHTML=`<strong>${ok?'Doğru':'Yanlış'}</strong>${q[3]}`;
+}
+function score(){
+ const ks=Object.keys(st.ans),ok=ks.filter(k=>st.ans[k]===Q[st.order[k].q][2]).length,bad=ks.length-ok;
+ $('nOk').textContent=ok;$('nBad').textContent=bad;$('nLeft').textContent=Q.length-ks.length;
+ $('pr').style.width=ks.length/Q.length*100+'%';
+ const r=$('res');
+ if(ks.length<Q.length){r.style.display='none';return}
+ const wrong=ks.filter(k=>st.ans[k]!==Q[st.order[k].q][2]).map(Number).sort((a,b)=>a-b);
+ const pct=Math.round(ok/Q.length*100);
+ r.style.display='block';
+ r.innerHTML=`<h2>${pct>=85?'Çok iyi!':pct>=60?'Fena değil.':'Biraz daha tekrar lazım.'}</h2><div class="big"><div class="o"><b>${ok}</b>doğru</div><div class="x"><b>${bad}</b>yanlış</div><div><b>%${pct}</b>başarı</div></div>${wrong.length?`<div>Yanlış yaptığınız sorular:</div><ul>${wrong.map(k=>`<li><a href="#q${k}">Soru ${k+1}</a></li>`).join('')}</ul>`:'<p>Hiç yanlışınız yok.</p>'}<button type="button" id="again">Yeniden çöz (sorular karışır)</button>`;
+ $('again').onclick=restart;
+}
+function restart(){fresh();render();window.scrollTo({top:0})}
+$('qs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=+b.dataset.k;st.ans[k]=+b.dataset.o;paint(k);score()});
+$('reset').onclick=restart;
+window.claude?.hot?.snapshot?.(()=>st);
+const start=d=>{if(d&&d.order&&d.order.length===Q.length)st=d;else fresh();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
