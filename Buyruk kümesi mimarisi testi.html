@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buyruk kümesi mimarisi testi</title>
+<meta name="claude:search" content="Bilgisayar mimarisi dersi için buyruk kümesi mimarisi (BKM, ISA) konusunda 45 soruluk çoktan seçmeli bir test. Her soru işaretlenince doğru ya da yanlış olduğu ve kısa açıklaması gösterilir, üstteki skor çubuğu doğru ve yanlış sayısını sayar. RISC-V buyruk biçimleri, CISC ve RISC, derleyici-çevirici-bağlayıcı-yükleyici, ARM, MIPS ve x86 konularını kapsar. Quiz, deneme sınavı, alıştırma soruları.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#5d5852,#a59e95);--line:light-dark(#d2cdc6,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#1d6b3a,#5fd38b);--okbg:light-dark(#e3f2e8,#183324);--bad:light-dark(#b3261e,#ff7a6e);--badbg:light-dark(#fbe6e3,#3a1c19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#111;color:#eeeae4;padding:28px 16px 24px}
+header .w{max-width:860px;margin:auto}
+header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+header p{margin:0;color:#b9b2a8;max-width:60ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--brick);color:#fff;padding:10px 16px}
+.bar .w{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.bar b{font-size:22px;font-weight:800;margin-inline-end:4px}
+.bar .prog{flex:1 1 160px;height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}
+.bar .prog i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+.bar button{background:#fff;color:#111;border:0;border-radius:6px;padding:0 14px;min-height:40px;font-weight:700}
+</style>
+<header><div class="w">
+<h1>Buyruk kümesi mimarisi testi</h1>
+<p>Hafta 3 ders notlarından (BKM tarihçesi, RISC-V buyruk biçimleri, programın yürütülmesi, ARM, MIPS, x86) 45 soru. Her soruda bir şık seçin; doğru mu yanlış mı hemen görürsünüz, skor üstte sayılır.</p>
+</div></header>
+<div class="bar" role="status" aria-live="polite"><div class="w">
+<span><b id="nOk">0</b>doğru</span>
+<span><b id="nBad">0</b>yanlış</span>
+<span><b id="nLeft">45</b>kalan</span>
+<span class="prog"><i id="pr"></i></span>
+<button id="reset" type="button">Baştan başla</button>
+</div></div>
+
+<style>
+main{max-width:860px;margin:auto;padding:24px 16px 40px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.q .n{font-size:13px;color:var(--mute);font-weight:500;margin-bottom:4px}
+.q h2{font-size:18px;line-height:1.4;margin:0 0 14px;font-weight:700}
+.q code{font-family:ui-monospace,Menlo,monospace;font-size:.95em}
+.opts{display:grid;gap:8px}
+.opts button{display:flex;gap:12px;align-items:flex-start;text-align:start;background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;min-height:44px;line-height:1.4}
+.opts button:not(:disabled):hover{border-color:var(--ink)}
+.opts button:disabled{cursor:default}
+.opts .l{flex:none;font-weight:800;width:1.2em}
+.opts .ok{border-color:var(--ok);background:var(--okbg)}
+.opts .bad{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:12px;padding:12px 14px;border-radius:8px;font-size:15px;display:none}
+.fb.ok{display:block;background:var(--okbg);color:var(--ink);border-inline-start:4px solid var(--ok)}
+.fb.bad{display:block;background:var(--badbg);color:var(--ink);border-inline-start:4px solid var(--bad)}
+.fb strong{display:block;margin-bottom:2px}
+#res{display:none;background:#111;color:#eeeae4;border-radius:10px;padding:24px;margin-top:8px}
+#res h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 12px}
+#res .big{display:flex;flex-wrap:wrap;gap:12px 32px;margin-bottom:14px}
+#res .big div{font-size:15px;color:#b9b2a8}
+#res .big b{display:block;font-size:44px;line-height:1;color:#fff}
+#res .big .o b{color:#5fd38b}#res .big .x b{color:#ff7a6e}
+#res ul{margin:8px 0 16px;padding-inline-start:20px}
+#res li{margin-bottom:4px}
+#res a{color:#ff9a85}
+#res button{background:var(--brick);color:#fff;border:0;border-radius:6px;padding:0 18px;min-height:44px;font-weight:700}
+</style>
+<main>
+<div id="qs"></div>
+<section id="res" aria-live="polite"></section>
+</main>
+
+<script>
+{
+const Q=[
+["Buyruk kümesi mimarisi (BKM) en kısa haliyle nedir?",["İşlemcinin transistör düzeyindeki devre şeması","Donanımın yazılıma sunduğu arayüz; yazılım ile donanım arasındaki sözleşme","Bir programlama dilinin söz dizimi kuralları","İşletim sisteminin bellek yönetim birimi"],1,"BKM, işlemcinin hangi buyrukları tanıdığını, veriyi nasıl sakladığını ve programcıya hangi kaynakları sunduğunu tanımlar."],
+["BKM'nin İngilizce karşılığı hangisidir?",["Instruction Set Architecture (ISA)","Integrated System Assembly (ISA)","Basic Kernel Machine","Binary Code Model"],0,"Buyruk kümesi mimarisi = Instruction Set Architecture, ISA."],
+["Yığıt (stack) mimarilerinde buyrukların özelliği nedir?",["Her buyruk üç yazmaç adresi taşır","Buyruklar işlenen adresi taşımaz, hep yığıtın tepesindeki değerlerle çalışır","Her işlem biriktireç ile bellek arasında yapılır","Buyruklar değişken uzunluktadır"],1,"Örneğin A + B için A ve B yığıta itilir (PUSH), ADD ikisini çekip toplar ve sonucu yığıta koyar."],
+["Yığıt mimarilerinin dezavantajı nedir?",["Donanımı çok pahalıdır","Yığıtın tepesinden başka konuma doğrudan erişilemediği için derleyicinin işi zorlaşır, başarım düşer","Buyrukları çok uzundur","Bellek trafiği hiç yoktur"],1,"Buyruklar kısa, donanım ucuzdur; ama yığıtın ortasına doğrudan erişilemez."],
+["Biriktireç mimarisinde <code>ADD X</code> buyruğu ne anlama gelir?",["X yazmacını sıfırla","Biriktirece X bellek adresindeki değeri ekle","X'i yığıta it","X ile X'i topla, sonucu belleğe yaz"],1,"Tek bir özel yazmaç (biriktireç) vardır; her aritmetik buyruk bir işleneni bellekten alır ve sonucu biriktirece yazar."],
+["Aşağıdaki işlemcilerden hangisi biriktireç yaklaşımını benimseyenler arasında <u>değildir</u>?",["PDP-8","MOS 6502","Intel 8080","MIPS"],3,"PDP-8, MOS 6502 ve Intel 8080 biriktireç mimarisidir; MIPS bir yazmaç-yazmaç (RISC) mimarisidir."],
+["Biriktireç mimarilerinin temel sorunu nedir?",["Genel amaçlı yazmaç sayısının fazla olması","Her ara sonucun belleğe yazılıp tekrar okunması gerektiği için bellek trafiğinin yoğun olması","Buyrukların adres taşımaması","Lisans ücreti"],1,"Tek yazmaç olduğu için ara sonuçlar sürekli belleğe gidip gelir."],
+["Yazmaç-yazmaç (load/store) mimarilerinde bellek erişimi nasıl yapılır?",["Her aritmetik buyruk belleğe doğrudan erişir","Ayrı yükle/sakla (load/store) buyruklarıyla; aritmetik buyruklar yalnızca yazmaçlarda çalışır","Yalnızca yığıt üzerinden","Biriktireç üzerinden"],1,"Bu ayrım derleyicinin sık kullanılan değerleri yazmaçlarda tutmasını sağlar ve bellek trafiğini azaltır."],
+["1980'de “The Case for the Reduced Instruction Set Computer” çalışmasıyla RISC fikrini ortaya koyanlar kimlerdir?",["John Hennessy ve Krste Asanovic","David Patterson ve David Ditzel","Intel ve AMD mühendisleri","Acorn Computers ekibi"],1,"Patterson ve Ditzel, az sayıda basit ve düzenli buyruğun daha hızlı olabileceğini savundu."],
+["RISC yaklaşımına göre basit buyruklar neden daha hızlı olabilir?",["Daha az transistör kullandıkları için ısınmazlar","Boru hattına daha kolay alınırlar ve saat döngüsü kısaltılabilir","Bellek kullanmazlar","Derleyici gerektirmezler"],1,"Basit, düzenli buyruklar boru hattı tasarımını kolaylaştırır."],
+["Az işlemli (az opcode'lu) bir BKM için hangisi doğrudur?",["Çözücü donanımı büyür, tek buyrukla karmaşık iş yapılır","Çözme donanımı basit kalır ama bir iş için birden fazla buyruk gerekir","Hem donanım basit hem de her iş tek buyrukla yapılır","Derleyiciye ihtiyaç kalmaz"],1,"Çok işlemli BKM ise tek buyrukla karmaşık görevleri yapar ama çözücüyü büyütür."],
+["RISC-V nerede, ne zaman ve kimlerin öncülüğünde tasarlandı?",["Stanford, 1981, John Hennessy","UC Berkeley, 2010, Krste Asanovic ve David Patterson","Acorn Computers, 1985","Intel, 1978"],1,"Stanford/1981/Hennessy MIPS'tir; Acorn/1985 ARM'dır; Intel/1978 8086'dır."],
+["RISC-V adındaki “V” neyi ifade eder?",["Vektör (vector) uzantısını","Berkeley'de tasarlanan beşinci nesil RISC mimarisini","Sanal (virtual) bellek desteğini","Sürüm (version) numarasını"],1,"V, Roma rakamıyla 5'tir: Berkeley'in beşinci nesil RISC'i."],
+["RISC-V'i ARM ve x86'dan ayıran en önemli özellik nedir?",["Değişken uzunluklu buyrukları","Açık kaynak ve ücretsiz olması, lisans ücreti gerektirmemesi","Biriktireç mimarisi olması","Geriye uyumluluğu 8086'ya kadar koruması"],1,"ARM ve x86'da lisans ücreti ödenir; RISC-V'i herkes serbestçe kullanabilir."],
+["RISC-V'in modüler yapısında basit bir gömülü denetleyici için hangisi yeterli olabilir?",["Yalnızca RV32I temel kümesi","Tüm uzantılar zorunludur","Yalnızca kayan nokta uzantısı","x86 uyumluluk katmanı"],0,"Tasarımcı yalnızca ihtiyaç duyduğu uzantıları ekler; çarpma ve kayan nokta donanımı gerekmeyebilir."],
+["<code>sub t0, t1, t2</code> buyruğu ne yapar?",["t0 = t1 + t2","t0 = t1 − t2","t0 = t2 − t1","t1 = t0 − t2"],1,"t1 ve t2'deki değerleri çıkarır, sonucu t0'a yazar."],
+["“Bayt adreslenebilir” bellek ne demektir?",["Her adres bir sözcük (32 bit) tutar","Her adres tam bir bayt (8 bit) tutar","Her adres bir bit tutar","Adresler yalnızca 4'ün katı olabilir"],1,"Belleği her biri 8 bitlik kutulardan oluşan bir dizi gibi düşünebiliriz; her kutunun adresi vardır."],
+["RV32I'de <code>lw</code> ve <code>lb</code> buyrukları arasındaki fark nedir?",["lw tek bayt, lb dört bayt okur","lw tek seferde 4 ardışık bayt (bir sözcük), lb yalnızca 1 bayt okur","lw yazar, lb okur","İkisi de aynı işi yapar"],1,"Metin işlemede karakterler için lb, 32 bitlik tam sayılar için lw kullanılır."],
+["İşlemcinin 32 bitlik buyruğu parçalara ayırıp her parçanın anlamını çözümlediği aşamaya ne denir?",["Getirme (fetch)","Çözme (decode)","Yürütme (execute)","Geri yazma (write-back)"],1,"Buyruk işlemci için 32 bitlik bir sayıdır; çözme aşamasında alanlara ayrılır."],
+["RISC-V'te kaç tür buyruk biçimi vardır?",["4 (R, I, S, J)","5 (R, I, S, B, J)","6 (R, I, S, B, U, J)","8"],2,"R, I, S, B, U ve J."],
+["R türü buyruklar hangi alanları kullanır?",["Bir yazmaç ve 12 bitlik anlık değer","rs1 ve rs2 yazmaçlarından okur, sonucu rd yazmacına yazar","Yalnızca 20 bitlik anlık değer","Bellek adresi ve bir yazmaç"],1,"R (Register) türü, yazmaçlar arası aritmetik ve mantık işlemleri içindir."],
+["I türü buyruklarda anlık değer kaç bittir ve hangi aralığı temsil eder?",["8 bit, 0..255","12 bit, işaretle genişletilir, −2048..+2047","16 bit, −32768..+32767","20 bit, 0..1.048.575"],1,"12 bitlik işaretli değer: −2¹¹ ile 2¹¹−1 arası."],
+["S (store) türü buyrukların ayırt edici özelliği nedir?",["Anlık değer yoktur","Anlık değer buyruğun iki ayrı alanına bölünerek yerleştirilir","Hedef yazmacı (rd) vardır","Anlık değer 20 bittir"],1,"Saklama buyruklarında rd yoktur; anlık değer iki parçaya ayrılır."],
+["B (branch) türü buyruklarda dallanma uzaklığı için hangisi doğrudur?",["32 bit mutlak adres","PS'ye göre, 13 bit genişliğinde ve 2'nin katı","Yazmaçtaki adres","12 bit, 4'ün katı"],1,"Koşullu dallanma uzaklığı PS'ye göreli hesaplanır; 13 bitlik değer 2'nin katı olan adresleri gösterir."],
+["U (upper) türü buyruk ne yapar?",["20 bitlik anlık değeri hedef yazmacın üst 20 bitine ([31:12]) yazar, alt 12 bit sıfırlanır","12 bitlik değeri alt bitlere yazar","Koşulsuz atlar","Belleğe yazar"],0,"Böylece büyük sabitler iki buyrukla (U + I) oluşturulabilir."],
+["J (jump) türü buyruklar hangi uzaklık değerini kullanır?",["12 bit, işaretsiz","21 bit işaretli, 2'nin katı","13 bit, PS'ye göreli değil","32 bit mutlak"],1,"Koşulsuz atlama buyrukları 21 bitlik işaretli, 2'nin katı uzaklık kullanır (jal'da 20 bitlik alanda kodlanır)."],
+["40 değeri 3 bit sağa kaydırılırsa sonuç nedir?",["5","10","120","320"],0,"3 bit sağa kaydırmak 2³ = 8'e bölmektir: 40 / 8 = 5."],
+["6 değeri 2 bit sola kaydırılırsa sonuç nedir?",["3","12","24","64"],2,"2 bit sola kaydırmak 2² = 4 ile çarpmaktır: 6 × 4 = 24."],
+["Derleyiciler 2'nin kuvvetleriyle çarpma/bölmeyi neden kaydırma buyruğuyla yapar?",["Kaydırma daha doğru sonuç verir","Çarpma buyruğu çoğu işlemcide birden fazla saat çevrimi gerektirir","Çarpma buyruğu RISC-V'te yoktur","Bellek kullanımını artırmak için"],1,"Kaydırma hızlıdır; 2'nin kuvvetleri için çarpma/bölmeyle aynı sonucu verir."],
+["<code>mv t0, t1</code> sözde buyruğu çevirici tarafından hangi gerçek buyruğa açılır?",["add t0, t1, t1","addi t0, t1, 0","lw t0, 0(t1)","sub t0, t1, x0"],1,"Sözde buyruklar donanımda yoktur; çevirici onları gerçek buyruklara açar."],
+["Derleyicinin ürettiği çevirici dil dosyası hangi uzantıyı taşır?",[".o veya .obj",".s veya .asm",".exe",".c"],1,".o/.obj çeviricinin ürettiği nesne dosyasıdır."],
+["Çeviricinin (assembler) yaptığı iki temel iş hangileridir?",["Söz dizimi ve tür denetimi","Anımsatıcıları ikili makine koduna çevirmek ve etiket adreslerini hesaplayıp sembol tablosu oluşturmak","Nesne dosyalarını birleştirmek ve dış referansları çözmek","Programı belleğe yükleyip PS'yi ayarlamak"],1,"Diğer şıklar sırasıyla derleyicinin, bağlayıcının ve yükleyicinin işleridir."],
+["Birden fazla nesne dosyasını ve kütüphaneyi birleştirip dış referansları çözerek tek bir yürütülebilir dosya oluşturan program hangisidir?",["Derleyici","Çevirici","Bağlayıcı (linker)","Yükleyici (loader)"],2,"Bağlayıcı her modülün adres aralığını da belirler."],
+["Yükleyicinin (loader) yaptığı son adım nedir?",["Kaynak kodu derlemek","Sembol tablosunu oluşturmak","PS'yi programın ilk buyruğunun adresine ayarlayıp yürütmeyi başlatmak","Kütüphaneleri birleştirmek"],2,"Metin, veri ve yığıt alanlarını belleğe yerleştirdikten sonra PS'yi ayarlar."],
+["AArch64'te genel amaçlı yazmaçlar için hangisi doğrudur?",["8 adet 32 bitlik yazmaç","31 adet 64 bitlik yazmaç (x0–x30) ve bir sıfır yazmacı (xzr/wzr)","16 adet 64 bitlik yazmaç (R0–R15)","32 adet 128 bitlik yazmaç"],1,"Ayrıca kayan nokta ve SIMD için 32 adet 128 bitlik v0–v31 yazmacı vardır."],
+["AArch32'deki her buyruğa koşul alanı ekleme modeli AArch64'te neyle değiştirildi?",["Yığıt buyruklarıyla","CSEL ve CSINC gibi koşullu seçim buyruklarıyla","Biriktireçle","Değişken uzunluklu buyruklarla"],1,"Koşullu yürütme kaldırılıp koşullu seçim buyrukları eklendi."],
+["RISC-V ile ARM (AArch64) arasındaki temel ayrım nedir?",["Buyruk uzunluğu","Yükle-sakla modeli","Lisanslama modeli: RISC-V açık kaynak, ARM ticari lisans","Yazmaç-yazmaç olup olmamaları"],2,"İkisi de sabit uzunluklu buyruk ve yükle-sakla modelini benimser."],
+["Dallanma konusunda ARM ile RISC-V arasındaki fark nedir?",["ARM dallanmayı desteklemez","ARM bayrak yazmaçlarını (koşul kodları) kullanır; RISC-V karşılaştırmayı doğrudan dallanma buyruğuna dahil eder","RISC-V bayrak yazmacı kullanır, ARM kullanmaz","İkisi de aynı şekilde yapar"],1,"RISC-V'te örneğin beq iki yazmacı karşılaştırıp aynı buyrukta dallanır."],
+["MIPS için hangisi doğrudur?",["2010'da UC Berkeley'de tasarlandı","1981'de Stanford'da John L. Hennessy öncülüğünde tasarlandı","1985'te Acorn Computers tasarladı","Bir CISC mimarisidir"],1,"Açılımı Microprocessor without Interlocked Pipeline Stages; eğitimde uzun yıllar referans mimari oldu."],
+["x86 BKM'sinin en belirgin ilkesi nedir?",["Açık kaynak olması","Geriye uyumluluk: günümüz x86 işlemcileri 8086 buyruklarını işletebilir","Sabit 32 bit buyruk uzunluğu","Yığıt mimarisi olması"],1,"Bu ticari avantaj sağlar ama her nesle ek karmaşıklık yükler."],
+["x86 genel amaçlı yazmaç sayısı x86-64 ile kaça çıkmıştır?",["8","16 (R8–R15 eklenerek)","31","32"],1,"8086'da 8 adet 16 bitlik yazmaç vardı; IA-32'de 32 bite, x86-64'te 64 bite genişletildi ve R8–R15 eklendi."],
+["Intel ve AT&T söz dizimi arasındaki fark hangisidir?",["Intel'de kaynak önce, sonuç sonda gelir","Intel'de ilk değişken sonuçtur ve bellek adresleri köşeli ayraç içindedir; AT&T'de kaynak önce gelir ve yay ayraç kullanılır","İkisinde de bellek adresi köşeli ayraçla yazılır","AT&T yalnızca 16 bitlik buyruklar içindir"],1,"Intel: işlem sonuç, kaynak [adres]; AT&T: işlem kaynak, sonuç (adres)."],
+["x86 buyruklarının uzunluğu için hangisi doğrudur?",["Hep 32 bittir","1 bayttan 15 bayta kadar değişebilir, bu yüzden buyruk okunmadan uzunluğu bilinemez","Hep 2 bayttır","16 veya 32 bittir"],1,"RISC-V'ten farklı olarak değişken uzunluklu buyruklar kullanılır."],
+["Çağdaş x86 işlemcileri CISC buyruklarını içeride nasıl işler?",["Doğrudan donanımda tek adımda","RISC benzeri mikro-işlemlere çevirerek","Yazılımla taklit ederek","ARM buyruklarına çevirerek"],1,"Transistör bütçesinin önemli bir bölümü bu dönüşüm birimine ayrılır."],
+["Adresleme kipi neyi belirler?",["İşlemcinin saat hızını","İşlenecek verinin kaynağını ya da sonucun hedefini (buyruk içi, yazmaç, bellek)","Önbellek boyutunu","Derleyicinin en iyileme seviyesini"],1,"Her adresleme kipi verinin nereden okunacağını ya da nereye yazılacağını belirleyen farklı bir yöntemdir."]
+];
+
+const L='ABCD',$=i=>document.getElementById(i);
+let st={order:[],ans:{}};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function fresh(){st={order:Q.map((q,i)=>({q:i,o:shuf([0,1,2,3])})),ans:{}}}
+function render(){
+ $('qs').innerHTML=st.order.map((it,k)=>{const q=Q[it.q];return `<article class="q" id="q${k}"><div class="n">Soru ${k+1} / ${Q.length}</div><h2>${q[0]}</h2><div class="opts">${it.o.map((oi,j)=>`<button type="button" data-k="${k}" data-o="${oi}"><span class="l">${L[j]}</span><span>${q[1][oi]}</span></button>`).join('')}</div><div class="fb"></div></article>`}).join('');
+ for(const k in st.ans)paint(+k);
+ score();
+}
+function paint(k){
+ const it=st.order[k],q=Q[it.q],pick=st.ans[k],el=$('q'+k),ok=pick===q[2];
+ el.querySelectorAll('button').forEach(b=>{b.disabled=true;const o=+b.dataset.o;if(o===q[2])b.classList.add('ok');else if(o===pick)b.classList.add('bad')});
+ const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');
+ fb.innerHTML=`<strong>${ok?'Doğru':'Yanlış'}</strong>${q[3]}`;
+}
+function score(){
+ const ks=Object.keys(st.ans),ok=ks.filter(k=>st.ans[k]===Q[st.order[k].q][2]).length,bad=ks.length-ok;
+ $('nOk').textContent=ok;$('nBad').textContent=bad;$('nLeft').textContent=Q.length-ks.length;
+ $('pr').style.width=ks.length/Q.length*100+'%';
+ const r=$('res');
+ if(ks.length<Q.length){r.style.display='none';return}
+ const wrong=ks.filter(k=>st.ans[k]!==Q[st.order[k].q][2]).map(Number).sort((a,b)=>a-b);
+ const pct=Math.round(ok/Q.length*100);
+ r.style.display='block';
+ r.innerHTML=`<h2>${pct>=85?'Çok iyi!':pct>=60?'Fena değil.':'Biraz daha tekrar lazım.'}</h2><div class="big"><div class="o"><b>${ok}</b>doğru</div><div class="x"><b>${bad}</b>yanlış</div><div><b>%${pct}</b>başarı</div></div>${wrong.length?`<div>Yanlış yaptığınız sorular:</div><ul>${wrong.map(k=>`<li><a href="#q${k}">Soru ${k+1}</a></li>`).join('')}</ul>`:'<p>Hiç yanlışınız yok.</p>'}<button type="button" id="again">Yeniden çöz (sorular karışır)</button>`;
+ $('again').onclick=restart;
+}
+function restart(){fresh();render();window.scrollTo({top:0})}
+$('qs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=+b.dataset.k;st.ans[k]=+b.dataset.o;paint(k);score()});
+$('reset').onclick=restart;
+window.claude?.hot?.snapshot?.(()=>st);
+const start=d=>{if(d&&d.order&&d.order.length===Q.length)st=d;else fresh();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
