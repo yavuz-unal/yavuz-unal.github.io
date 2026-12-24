@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hafta 5 işlemci tasarımı testi</title>
+<meta name="claude:search" content="Bilgisayar mimarisi dersi Hafta 5 işlemci tasarımı konusunda 49 soruluk çoktan seçmeli bir test. Her soru işaretlenince doğru ya da yanlış olduğu ve kısa açıklaması gösterilir, üstteki skor çubuğu doğru ve yanlış sayısını sayar. Saat, program sayacı, buyruk bitleri, anlık değer üreteci, çoklayıcılar, AMB, veri belleği ve denetim birimi sinyallerini kapsar. Quiz, deneme sınavı, alıştırma soruları.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#111,#eeeae4);--mute:light-dark(#5d5852,#a59e95);--line:light-dark(#d2cdc6,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#1d6b3a,#5fd38b);--okbg:light-dark(#e3f2e8,#183324);--bad:light-dark(#b3261e,#ff7a6e);--badbg:light-dark(#fbe6e3,#3a1c19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:#111;color:#eeeae4;padding:28px 16px 24px}
+header .w{max-width:860px;margin:auto}
+header h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;font-weight:800}
+header p{margin:0;color:#b9b2a8;max-width:60ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--brick);color:#fff;padding:10px 16px}
+.bar .w{max-width:860px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.bar b{font-size:22px;font-weight:800;margin-inline-end:4px}
+.bar .prog{flex:1 1 160px;height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden}
+.bar .prog i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+.bar button{background:#fff;color:#111;border:0;border-radius:6px;padding:0 14px;min-height:40px;font-weight:700}
+</style>
+<header><div class="w">
+<h1>Hafta 5 işlemci tasarımı testi</h1>
+<p>Hafta 5 notlarından (saat, PS, buyruk bitleri, anlık değer, çoklayıcılar, AMB, veri belleği, denetim birimi) 49 soru. Her soruda bir şık seçin; doğru mu yanlış mı hemen görürsünüz, skor üstte sayılır.</p>
+</div></header>
+<div class="bar" role="status" aria-live="polite"><div class="w">
+<span><b id="nOk">0</b>doğru</span>
+<span><b id="nBad">0</b>yanlış</span>
+<span><b id="nLeft">49</b>kalan</span>
+<span class="prog"><i id="pr"></i></span>
+<button id="reset" type="button">Baştan başla</button>
+</div></div>
+
+<style>
+main{max-width:860px;margin:auto;padding:24px 16px 40px}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+.q .n{font-size:13px;color:var(--mute);font-weight:500;margin-bottom:4px}
+.q h2{font-size:18px;line-height:1.4;margin:0 0 14px;font-weight:700}
+.q code{font-family:ui-monospace,Menlo,monospace;font-size:.95em}
+.opts{display:grid;gap:8px}
+.opts button{display:flex;gap:12px;align-items:flex-start;text-align:start;background:transparent;border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;min-height:44px;line-height:1.4}
+.opts button:not(:disabled):hover{border-color:var(--ink)}
+.opts button:disabled{cursor:default}
+.opts .l{flex:none;font-weight:800;width:1.2em}
+.opts .ok{border-color:var(--ok);background:var(--okbg)}
+.opts .bad{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:12px;padding:12px 14px;border-radius:8px;font-size:15px;display:none}
+.fb.ok{display:block;background:var(--okbg);color:var(--ink);border-inline-start:4px solid var(--ok)}
+.fb.bad{display:block;background:var(--badbg);color:var(--ink);border-inline-start:4px solid var(--bad)}
+.fb strong{display:block;margin-bottom:2px}
+#res{display:none;background:#111;color:#eeeae4;border-radius:10px;padding:24px;margin-top:8px}
+#res h2{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0 0 12px}
+#res .big{display:flex;flex-wrap:wrap;gap:12px 32px;margin-bottom:14px}
+#res .big div{font-size:15px;color:#b9b2a8}
+#res .big b{display:block;font-size:44px;line-height:1;color:#fff}
+#res .big .o b{color:#5fd38b}#res .big .x b{color:#ff7a6e}
+#res ul{margin:8px 0 16px;padding-inline-start:20px}
+#res li{margin-bottom:4px}
+#res a{color:#ff9a85}
+#res button{background:var(--brick);color:#fff;border:0;border-radius:6px;padding:0 18px;min-height:44px;font-weight:700}
+</style>
+<main>
+<div id="qs"></div>
+<section id="res" aria-live="polite"></section>
+</main>
+
+<script>
+{
+const Q=[
+["2 GHz'lik bir işlemcide bir saat çevrimi kaç nanosaniye sürer?",["0,2 ns","0,5 ns","2 ns","5 ns"],1,"1 / 2 GHz = 0,5 ns."],
+["4 GHz'lik bir işlemcide bir saat çevrimi kaç nanosaniye sürer?",["0,25 ns","0,4 ns","4 ns","0,025 ns"],0,"1 / 4 GHz = 0,25 ns."],
+["Yazmaçlar girişlerindeki değeri ne zaman yakalar (“fotoğraf çeker”)?",["Saat 1'de kaldığı sürece","Yükselen kenarda","Düşen kenarda","Girişleri her değiştiğinde"],1,"Saat 0'dan 1'e geçtiği anda (yükselen kenar) yazmaçlar değeri yakalar; iki kenar arasında devreler hesap yapar."],
+["Bir sonraki yükselen kenar geldiğinde hesap henüz bitmemişse ne olur?",["Saat kendiliğinden yavaşlar","Yazmaç yanlış bir değer yakalar","Yazmaç eski değerini korur, yeniyi sonraki kenarda alır","Hesap bir sonraki kenara kadar sürer ve sonuç doğru yazılır"],1,"Notlardaki benzetmeyle yazmaç bulanık bir fotoğraf çeker; bu yüzden sonuç kenardan önce hazır olmalıdır."],
+["Program sayacı (PS) ne tutar?",["Bir önceki çevrimde çalışmış buyruğun kendisi","Şimdiye kadar çalıştırılmış buyrukların sayısı","Şu an çalışacak buyruğun adresi","Programın toplam uzunluğu"],2,"PS 32 bitlik sıradan bir yazmaçtır ve tek bir bilgi tutar: çalışacak buyruğun bellekteki adresi."],
+["Ardışık buyrukların adresleri neden 4'er 4'er artar?",["Her buyruk 4 saat çevrimi sürdüğü için","Buyruk 4 bayt, bellek bayt adreslemeli","İşlemcide 4 aşama olduğu için","Yazmaç öbeğinde aynı anda 4 yazmaç okunabildiği için"],1,"Bir RISC-V buyruğu 32 bit = 4 bayttır; ilk buyruk 0–3, ikincisi 4. bayttan başlar."],
+["0x08 adresindeki <code>beq x5, x6, +16</code> buyruğunda x5 = x6 ise sıradaki buyruk hangi adrestedir?",["0x0C","0x10","0x18","0x24"],2,"Eşitse dallanılır: 0x08 + 16 = 0x18."],
+["Aynı <code>beq x5, x6, +16</code> buyruğunda (PS = 0x08) x5 = 10, x6 = 20 ise sıradaki buyruk hangi adrestedir?",["0x08","0x0C","0x18","0x1C"],1,"Eşit değil, dallanılmaz: 0x08 + 4 = 0x0C."],
+["Program çalışırken buyruk belleği için hangisi doğrudur?",["Hem okunur hem yazılır","Yalnızca yazılır","Yalnızca okunur","Her çevrimde temizlenir"],2,"İşlemci kendi tarif defterine bir şey yazmaz; girişine PS'yi alır, çıkışından buyruğu verir."],
+["32 bitlik R türü bir buyrukta opcode hangi bitlerdedir?",["31–25","14–12","11–7","6–0"],3,"R türü: funct7 [31–25], rs2 [24–20], rs1 [19–15], funct3 [14–12], rd [11–7], opcode [6–0]."],
+["R türü bir buyrukta hedef yazmaç (rd) numarası hangi bitlerdedir?",["24–20","19–15","11–7","6–0"],2,"Yazılacak yazmacın numarası [11–7] bitlerindedir."],
+["R türü bir buyrukta rs1 hangi bitlerdedir?",["31–25","24–20","19–15","14–12"],2,"[19–15] rs1, [24–20] rs2."],
+["“Çözücü” denilen parça aslında ne yapar?",["Bitleri tellere ayırır","Buyruğu önce çevirici dile, sonra makine koduna çevirir","Buyruğu toplayıp sınar","Buyruğu yeniden kodlar"],0,"Hesap yapılmaz; 32 bitlik tel kollara ayrılır ve her kol ilgili parçaya gider."],
+["Notlardaki benzetmede yazmaç öbeği ve veri belleği neye karşılık gelir?",["Ocak ve tarif defteri","Kiler ve tezgâh","Tezgâh ve kiler","Makas ve şef"],2,"Yazmaç öbeği küçük ama elinizin altındaki tezgâh, veri belleği büyük ama uzak kilerdir. Ocak AMB'dir."],
+["<code>addi x5, x0, 10</code> buyruğundaki 10 hangi bitlerde durur?",["31–20","24–20","19–15","11–7"],0,"I türünde 12 bitlik anlık değer tek parça halinde [31–20] bitlerindedir."],
+["−3 sayısı 12 bitte 1111 1111 1101 olarak yazılır. Soluna sıfır eklenerek 32 bite çıkarılırsa hangi sayı olur?",["−3","4093","4095","−4093"],1,"Sıfırla doldurunca sayı büyük bir artı sayıya dönüşür (4093); bu yüzden işaretle genişletme gerekir."],
+["İşaretle genişletme donanımda nasıl yapılır?",["0. bit 20 kez kopyalanır","Bir toplayıcı üst 20 biti tek tek hesaplayıp doldurur","11. bitin teli 12–31. bitlere bağlanır","Üst 20 bitin hepsine sabit olarak 0 bağlanır"],2,"Sayı artıysa soluna 0'lar, eksiyse 1'ler gelir; bu sadece en soldaki bitin teli çoğaltılarak yapılır."],
+["S türü (<code>sw</code>) buyrukta anlık değerin bitleri nerededir?",["31–20, tek parça","31–25 ve 11–7, iki parça","4 parçaya dağılmış, en alt bit hep 0","Anlık değer yoktur"],1,"I türü tek parça (31–20), B ve J türleri 4 parçaya dağılmış, en alt biti hep 0."],
+["B ve J türü buyrukların anlık değeri için hangisi doğrudur?",["Hep 31–20 bitlerindedir","En üst biti hep 0'dır","En alt biti hep 0'dır","İki parçaya ayrılmıştır"],2,"4 parçaya dağılmıştır ve en alt bit her zaman 0'dır; o 0'ı anlık değer üreteci kendisi ekler."],
+["Çoklayıcıda (MUX) Seç = 0 ise çıkışa ne geçer?",["A girişi","B girişi","A ve B'nin toplamı","Hiçbir şey geçmez"],0,"Seç = 0 → A, Seç = 1 → B. Çıkışa her zaman tek bir giriş geçer."],
+["AMBKaynak çoklayıcısı <code>addi</code> buyruğunda hangi girişi seçer?",["rs2'nin değeri","Anlık değer","PS + 4","Bellekten okunan"],1,"add'de rs2, addi'de anlık değer AMB'nin ikinci girişine gider."],
+["GeriYazmaKaynağı çoklayıcısı <code>jal</code> buyruğunda yazmaca ne yazdırır?",["AMB sonucu","Bellekten okunan","PS + 4","Dallanma hedefi"],2,"add → AMB, lw → bellek, jal → PS + 4 (dönüş adresi)."],
+["AMB toplama, çıkarma ve VEYA işlemlerinden hangisini yapacağını nasıl gerçekleştirir?",["Önce karar verir, sonra yalnız o işlemi yapar","Sırayla hepsini dener","Hepsini aynı anda yapar, çoklayıcıyla birini seçer","İşlemi veri belleğine bırakır"],2,"Sırayla karar vermek zaman alırdı; kapılar zaten orada, hepsini yapıp seçmek daha hızlıdır."],
+["Notlardaki AMBİşlem kodlamasında <code>01</code> hangi işlemdir?",["Topla","Çıkar","VEYA","VE"],1,"00 = Topla, 01 = Çıkar, 10 = VEYA."],
+["<code>lw x5, 8(x6)</code> buyruğunda x6 = 0x100 ise AMB'nin sonucu nedir?",["0x108","0x0F8","0x800","0x100"],0,"AMB adresi hesaplar: 0x100 + 8 = 0x108."],
+["<code>beq x5, x6, …</code> buyruğunda AMB ne yapar?",["İki sayıyı toplar","x5 − x6 hesaplar","İkisini VEYA'lar","Hiçbir şey yapmaz"],1,"Çıkarır; sonucun kendisi önemsizdir, sadece sıfır olup olmadığına (Sıfır bayrağı) bakılır."],
+["Sıfır bayrağı nasıl üretilir?",["32 bitin hepsi bir VE kapısına sokulur","32 bit VEYA'lanıp tersi alınır","En alt bite bakılır","Toplayıcının elde biti kullanılır"],1,"Herhangi bir bit 1 ise VEYA çıkışı 1 olur; tersi alınınca sonuç 0 iken bayrak 1 olur."],
+["beq ile bne arasındaki fark nedir?",["bne çıkarma yerine toplama yapar","bne iki değeri VEYA'layıp karşılaştırır","Bayrağı ters yorumlarlar","bne Sıfır bayrağı yerine elde bitine bakar"],2,"İkisi de aynı çıkarmayı yapar ve aynı bayrağa bakar; beq bayrak 1 iken, bne 0 iken dallanır."],
+["Veri belleğine yazma ne zaman olur?",["Adres her değiştiğinde","Her saat kenarında","BelleğeYaz = 1 iken saat kenarında","YazmacaYaz = 1 iken"],2,"Okuma her zaman açıktır; yazma izne bağlıdır çünkü rastgele bir adrese yazmak veriyi geri dönüşsüz bozar."],
+["x6 = 0x100, x7 = 99 iken <code>sw x7, 4(x6)</code> çalışınca ne olur?",["x7 ← Bellek[0x104]","Bellek[0x104] ← 99","Bellek[0x100] ← 103","x6 ← 0x104"],1,"AMB 0x100 + 4 = 0x104 hesaplar, x7'nin değeri (99) oraya yazılır; YazmacaYaz = 0 olduğu için hiçbir yazmaç değişmez."],
+["Notlara göre en uzun süren buyruk hangisidir ve neden?",["beq, iki toplayıcı kullandığı için","sw, belleğe yazdığı için","lw, beş parçanın hepsinden geçtiği için","add, AMB'yi kullandığı için"],2,"lw: buyruk belleği → yazmaç öbeği → AMB → veri belleği → tekrar yazmaç öbeği."],
+["Tasarımda neden iki ayrı bellek (buyruk ve veri) çizilir?",["Veri belleği daha hızlı olduğu için","lw aynı çevrimde ikisine de erişir","Buyruklar 64 bit olduğu için","Yazmaç öbeği yetmediği için"],1,"Buna Harvard yaklaşımı denir; gerçek bilgisayarlarda en yakın önbellek buyruk ve veri için ikiye ayrılır."],
+["Denetim biriminin girişleri hangileridir?",["rs1, rs2, rd ve anlık","opcode, funct3, funct7[5] ve Sıfır bayrağı","PS, PS+4 ve dallanma hedefi","AMB sonucu ve bellekten okunan veri"],1,"İlk üçü buyruğun içinden, Sıfır bayrağı AMB'den gelir."],
+["Denetim birimi kaç denetim sinyali üretir?",["3","5","7","9"],2,"YazmacaYaz, AMBKaynak, GeriYazmaKaynağı, AnlıkBiçim, BelleğeYaz, Dallan, AMBİşlem."],
+["Denetim biriminin belleği olmaması ne anlama gelir?",["Her buyrukta sinyaller rastgele değişir","Aynı opcode'a hep aynı sinyalleri verir","Sinyalleri veri belleğine kaydeder","Bir önceki buyruğa göre karar verir"],1,"Bu yüzden aslında büyük bir tablodan (denetim tablosu) ibarettir."],
+["add ve sub buyruklarını birbirinden ne ayırır?",["opcode","funct3","funct7[5]","Sıfır bayrağı"],2,"İkisinin opcode'u da 0110011'dir; funct7[5] (buyruğun 30. biti) 0 ise add, 1 ise sub."],
+["beq ve bne buyruklarını birbirinden ne ayırır?",["opcode","funct3","funct7[5]","rd alanı"],1,"İkisi de 1100011 opcode'unu paylaşır; funct3 = 000 beq, 001 bne."],
+["Sıfır bayrağı neden opcode ve funct alanlarından ayrı bir giriş olarak gelir?",["Buyrukta yer kalmadığı için","Çalışma anında AMB hesaptan sonra çıktığı için","Yalnızca sw kullandığı için","Denetim birimini hızlandırmak için"],1,"beq'in dallanıp dallanmayacağı buyruğa değil, o an x5 ve x6'nın değerine bağlıdır."],
+["<code>sw</code> buyruğu için denetim sinyalleri hangisidir?",["YazmacaYaz=1, BelleğeYaz=0","YazmacaYaz=0, BelleğeYaz=1","YazmacaYaz=1, BelleğeYaz=1","YazmacaYaz=0, BelleğeYaz=0"],1,"sw: AMBKaynak = anlık, AnlıkBiçim = S, AMBİşlem = Topla, Dallan = 0, GeriYazma = X."],
+["<code>beq</code> buyruğu için denetim tablosundaki satır hangisidir?",["AMBKaynak=anlık, AMBİşlem=Topla, Dallan=1","AMBKaynak=rs2, AMBİşlem=Çıkar, Dallan=Sıfır","AMBKaynak=rs2, AMBİşlem=Topla, Dallan=0","AMBKaynak=anlık, AMBİşlem=Çıkar, Dallan=Sıfır"],1,"Ayrıca YazmacaYaz = 0, BelleğeYaz = 0, AnlıkBiçim = B."],
+["<code>lw</code> için GeriYazmaKaynağı ve AnlıkBiçim nedir?",["AMB ve I","Bellek ve I","Bellek ve S","PS+4 ve B"],1,"lw: YazmacaYaz = 1, AMBKaynak = anlık, GeriYazma = Bellek, AnlıkBiçim = I, BelleğeYaz = 0, Dallan = 0, AMBİşlem = Topla."],
+["Denetim tablosunda hangi sinyaller “önemsiz (X)” olabilir?",["Yazma izinleri (YazmacaYaz, BelleğeYaz)","Yol seçen sinyaller","Hepsi","Hiçbiri"],1,"Yol seçen sinyaller X olabilir, yazma izinleri asla: yanlışlıkla yazma veriyi bozar."],
+["Notlara göre yeni bir buyruk eklemek çoğu zaman ne demektir?",["Yeni bir AMB eklemek","Yeni bir bellek eklemek","Tabloya yeni bir satır","Saat hızını artırmak"],2,"Denetim birimi bir tablo olduğu için çoğu zaman yeni donanım değil, yeni bir satır yeterlidir."],
+["Opcode <code>0000011</code> hangi buyruğa aittir?",["R türü (add, sub)","lw","sw","beq, bne"],1,"0110011 R türü, 0010011 I türü aritmetik, 0000011 lw, 0100011 sw, 1100011 dallanma, 1101111 jal."],
+["Opcode <code>0100011</code> hangi buyruğa aittir?",["lw","sw","jal","addi"],1,"0100011 sw'dir; lw ise 0000011."],
+["Anlık değer üreteci neden buyruğun 32 bitinin tamamını alır?",["Anlık değeri saklayıp bir sonraki çevrime aktarmak için","Anlık bitleri türe göre farklı yerde durur","Opcode'u çözmek için","Buyruğun tamamını AMB'nin ikinci girişine iletmek için"],1,"Hangi bitleri toplayacağını denetim biriminden gelen AnlıkBiçim sinyali söyler."],
+["<code>add x7, x5, x6</code> çalışırken AMB'nin sonucu (30) veri belleğine adres olarak da gider. Bellek neden değişmez?",["Adres geçersiz olduğu için","BelleğeYaz = 0 olduğu için","Veri belleği o an kapalı olduğu için","AMB sonucu belleğe ulaşmadığı için"],1,"Tel fiziksel olarak bağlıdır ama yazma izni kapalıdır; okunan değer de sağdaki çoklayıcıda seçilmediği için atılır."],
+["İngilizce kaynaklarda AMBKaynak ve GeriYazmaKaynağı sinyallerinin karşılığı nedir?",["RegWrite / MemWrite","ALUSrc / MemtoReg","ALUOp / Branch","PCSrc / ImmSel"],1,"YazmacaYaz / BelleğeYaz = RegWrite / MemWrite."],
+["Tek vuruşluk işlemci şeklinin bölgeleri soldan sağa nasıl sıralanır?",["Çöz → Getir → Yürüt → Bellek + Geri yaz","Getir → Çöz → Yürüt → Bellek + Geri yaz","Getir → Yürüt → Çöz → Bellek + Geri yaz","Getir → Çöz → Bellek → Yürüt + Geri yaz"],1,"1. Getir, 2. Çöz, 3. Yürüt, 4. Bellek + Geri yaz."]
+];
+
+const L='ABCD',$=i=>document.getElementById(i);
+let st={order:[],ans:{}};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function fresh(){st={order:Q.map((q,i)=>({q:i,o:shuf([0,1,2,3])})),ans:{}}}
+function render(){
+ $('qs').innerHTML=st.order.map((it,k)=>{const q=Q[it.q];return `<article class="q" id="q${k}"><div class="n">Soru ${k+1} / ${Q.length}</div><h2>${q[0]}</h2><div class="opts">${it.o.map((oi,j)=>`<button type="button" data-k="${k}" data-o="${oi}"><span class="l">${L[j]}</span><span>${q[1][oi]}</span></button>`).join('')}</div><div class="fb"></div></article>`}).join('');
+ for(const k in st.ans)paint(+k);
+ score();
+}
+function paint(k){
+ const it=st.order[k],q=Q[it.q],pick=st.ans[k],el=$('q'+k),ok=pick===q[2];
+ el.querySelectorAll('button').forEach(b=>{b.disabled=true;const o=+b.dataset.o;if(o===q[2])b.classList.add('ok');else if(o===pick)b.classList.add('bad')});
+ const fb=el.querySelector('.fb');fb.className='fb '+(ok?'ok':'bad');
+ fb.innerHTML=`<strong>${ok?'Doğru':'Yanlış'}</strong>${q[3]}`;
+}
+function score(){
+ const ks=Object.keys(st.ans),ok=ks.filter(k=>st.ans[k]===Q[st.order[k].q][2]).length,bad=ks.length-ok;
+ $('nOk').textContent=ok;$('nBad').textContent=bad;$('nLeft').textContent=Q.length-ks.length;
+ $('pr').style.width=ks.length/Q.length*100+'%';
+ const r=$('res');
+ if(ks.length<Q.length){r.style.display='none';return}
+ const wrong=ks.filter(k=>st.ans[k]!==Q[st.order[k].q][2]).map(Number).sort((a,b)=>a-b);
+ const pct=Math.round(ok/Q.length*100);
+ r.style.display='block';
+ r.innerHTML=`<h2>${pct>=85?'Çok iyi!':pct>=60?'Fena değil.':'Biraz daha tekrar lazım.'}</h2><div class="big"><div class="o"><b>${ok}</b>doğru</div><div class="x"><b>${bad}</b>yanlış</div><div><b>%${pct}</b>başarı</div></div>${wrong.length?`<div>Yanlış yaptığınız sorular:</div><ul>${wrong.map(k=>`<li><a href="#q${k}">Soru ${k+1}</a></li>`).join('')}</ul>`:'<p>Hiç yanlışınız yok.</p>'}<button type="button" id="again">Yeniden çöz (sorular karışır)</button>`;
+ $('again').onclick=restart;
+}
+function restart(){fresh();render();window.scrollTo({top:0})}
+$('qs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b||b.disabled)return;const k=+b.dataset.k;st.ans[k]=+b.dataset.o;paint(k);score()});
+$('reset').onclick=restart;
+window.claude?.hot?.snapshot?.(()=>st);
+const start=d=>{if(d&&d.order&&d.order.length===Q.length)st=d;else fresh();render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
